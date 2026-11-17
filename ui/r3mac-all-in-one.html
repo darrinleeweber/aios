@@ -1,67 +1,549 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>r3mac LEARNER HUB v3.1.0</title>
-    <style>
-        :root { --cyan: #00ffff; --magenta: #ff00ff; --black: #0a0a0a; --grey: #1a1a1a; }
-        body { background-color: var(--black); color: white; font-family: sans-serif; padding: 20px; }
-        .tabs-nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #222; }
-        .tab-btn { background: transparent; border: 1px solid #333; color: #666; padding: 8px 16px; cursor: pointer; }
-        .tab-btn.active { border-color: var(--cyan); color: var(--cyan); }
-        .view { display: none; }
-        .view.active { display: block; }
-        .tile { background: var(--grey); border: 1px solid #333; padding: 25px; text-align: center; border-radius: 12px; cursor: pointer; }
-        .tile:hover { border-color: var(--cyan); }
-        .pass { color: #1db954; }
-        .lite { color: #ff9d00; }
-        .fail { color: #ff4444; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>r3mac Learner Hub v3.2.0</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #11161d;
+      --card: #161c24;
+      --card-hover: #1c2430;
+      --border: #242d3a;
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.16);
+      --red: #ef4444;
+      --text: #f3f6fa;
+      --muted: #8b98a9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    /* Top Header */
+    .topbar {
+      height: 60px;
+      background: #0e1319;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .hex {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: linear-gradient(135deg, #00e5ff, #0284c7);
+      display: grid; place-items: center; color: #051018; font-weight: 900;
+    }
+    .pill-tag {
+      background: #1b222c; border: 1px solid var(--border); color: var(--muted);
+      font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    }
+    .pill-tag.lite { background: var(--amber-soft); border-color: rgba(245,158,11,.45); color: #fbbf24; }
+    .pill-tag.business { background: var(--cyan); color: #041017; font-weight: 700; border: none; }
+    .top-tabs { display: flex; gap: 6px; background: #141a22; padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
+    .top-tab {
+      background: transparent; border: none; color: var(--muted); padding: 6px 14px;
+      border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .top-tab.active { background: var(--cyan); color: #051017; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .status-chip {
+      display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600;
+      padding: 5px 11px; border-radius: 999px; background: #141a22; border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot.amber { background: var(--amber); }
+
+    /* Workspace Layout */
+    .workspace { display: flex; flex: 1; }
+    .sidebar {
+      width: 220px; background: #0e1319; border-right: 1px solid var(--border);
+      padding: 18px 12px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .nav-label { font-size: 11px; letter-spacing: .08em; color: #5e6b7c; font-weight: 700; padding: 8px 12px 6px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px;
+      color: #c2ccd8; font-size: 13.5px; font-weight: 500; cursor: pointer; margin-bottom: 3px;
+    }
+    .nav-item:hover { background: #161d26; }
+    .nav-item.active { background: var(--cyan); color: #041017; font-weight: 700; }
+    .user-box {
+      border-top: 1px solid var(--border); padding-top: 12px; display: flex; align-items: center; gap: 10px;
+    }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: #1e293b;
+      display: grid; place-items: center; font-weight: 700; color: var(--cyan); border: 1px solid var(--border);
+    }
+
+    /* Main Content */
+    .main { flex: 1; padding: 26px 30px; overflow-y: auto; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    .sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .btn {
+      background: #141c24; border: 1px solid var(--cyan); color: var(--cyan);
+      padding: 9px 15px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn.primary { background: var(--cyan); color: #041017; font-weight: 700; }
+    .btn.amber { background: #1a140b; border-color: var(--amber); color: #fbbf24; }
+
+    /* Home Split */
+    .home-split { display: grid; grid-template-columns: 1fr 290px; gap: 22px; }
+    .section-title { font-size: 17px; font-weight: 700; margin: 0 0 4px; }
+    .section-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 14px; }
+    .apps-grid { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .apps-grid.business-grid { grid-template-columns: repeat(3, minmax(180px, 1fr)); }
+    .app-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 14px; text-align: center; cursor: pointer; transition: .15s; position: relative;
+    }
+    .app-card:hover { background: var(--card-hover); border-color: var(--cyan); }
+    .app-card.featured { border-color: var(--cyan); box-shadow: 0 0 0 1px rgba(0,229,255,.25); }
+    .app-icon { font-size: 24px; margin-bottom: 10px; color: var(--cyan); }
+    .app-card.lite-mode .app-icon { color: var(--amber); }
+    .app-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .app-desc { font-size: 11.5px; color: var(--muted); }
+    .server-tag {
+      display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 5px;
+      background: var(--amber-soft); border: 1px solid rgba(245,158,11,.4); color: #fbbf24; margin-bottom: 8px;
+    }
+    .lock-badge {
+      position: absolute; top: 8px; right: 8px; background: #26303d; color: #cbd5e1;
+      font-size: 11px; padding: 2px 6px; border-radius: 5px;
+    }
+    .pro-pill {
+      display: inline-block; margin-top: 10px; font-size: 10.5px; padding: 3px 8px;
+      border-radius: 5px; background: #1e2733; color: #94a3b8; border: 1px solid var(--border);
+    }
+    .pro-pill b { color: var(--cyan); }
+
+    /* Lite Offload Banner */
+    .lite-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 16px;
+      background: linear-gradient(90deg, rgba(245,158,11,.22), rgba(180,83,9,.14));
+      border: 1px solid rgba(245,158,11,.55); border-radius: 12px; padding: 16px 20px; margin-bottom: 22px;
+    }
+    .lite-banner.show { display: flex; }
+
+    /* Right Tier Selector */
+    .tier-panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+      height: fit-content;
+    }
+    .tier-option {
+      border: 1px solid var(--border); background: var(--card); border-radius: 10px;
+      padding: 13px; margin-bottom: 10px; cursor: pointer;
+    }
+    .tier-option.selected { border-color: var(--cyan); background: rgba(0, 229, 255, 0.06); }
+    .tier-head { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
+    .tier-rec { color: var(--cyan); font-size: 12px; font-weight: 600; margin: 3px 0; }
+    .tier-desc { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+    /* Check View */
+    .progress-bar { height: 7px; background: #1c2430; border-radius: 999px; overflow: hidden; margin: 10px 0 20px; }
+    .progress-fill { height: 100%; width: 66%; background: linear-gradient(90deg, #00e5ff, #38bdf8); }
+    .hw-grid { display: grid; grid-template-columns: repeat(3, 1fr) 170px; gap: 14px; margin-bottom: 20px; }
+    .hw-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; }
+    .hw-val { font-size: 22px; font-weight: 800; margin: 8px 0 4px; }
+    .bench-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px;
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center;
+    }
+    .tok-big { font-size: 46px; font-weight: 800; color: var(--cyan); line-height: 1; }
+    .grade-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+      background: var(--green-soft); border: 1px solid rgba(34,197,94,.45); color: #4ade80; font-weight: 800;
+    }
+    .grade-badge.lite { background: var(--amber-soft); border-color: rgba(245,158,11,.5); color: #fbbf24; }
+
+    /* Footer */
+    .footer {
+      height: 44px; background: #0d1117; border-top: 1px solid var(--border);
+      padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: var(--muted);
+    }
+    .footer-group { display: flex; align-items: center; gap: 16px; }
+    @media (max-width: 1080px) {
+      .home-split { grid-template-columns: 1fr; }
+      .apps-grid { grid-template-columns: repeat(2, 1fr); }
+      .hw-grid, .bench-box { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-    <div class="tabs-nav">
-        <button class="tab-btn active" onclick="switchTab(event, 'home')">Home</button>
-        <button class="tab-btn" onclick="switchTab(event, 'check')">Check</button>
-        <button class="tab-btn" onclick="switchTab(event, 'billing')">Billing</button>
+  <header class="topbar">
+    <div class="brand">
+      <div class="hex">⬡</div>
+      <span>r3mac Learner Hub</span>
+      <span id="headerTierPill" class="pill-tag">Student Tier</span>
     </div>
 
-    <div id="homeView" class="view active">
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;">
-            <div class="tile" onclick="switchTabByName('check')">1. CHECK</div>
-            <div class="tile">2. INSTALL</div>
-            <div class="tile">3. HEALTH</div>
+    <div class="top-tabs">
+      <button class="top-tab active" onclick="openView('home')">Home</button>
+      <button class="top-tab" onclick="openView('check')">Check</button>
+      <button class="top-tab" onclick="openView('agency')">Agency</button>
+      <button class="top-tab" onclick="openView('billing')">Billing</button>
+    </div>
+
+    <div class="top-actions">
+      <div class="status-chip">
+        <span id="healthDot" class="dot"></span>
+        <span id="healthText">Health: Pass</span>
+      </div>
+      <div class="avatar">R</div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div>
+        <div class="nav-label">NAVIGATION</div>
+        <div class="nav-item active" data-view="home" onclick="openView('home')">🏠 Home</div>
+        <div class="nav-item" data-view="check" onclick="openView('check')">✅ Check</div>
+        <div class="nav-item" data-view="install" onclick="openView('install')">⬇️ Install</div>
+        <div class="nav-item" data-view="health" onclick="openView('health')">💓 Health</div>
+        <div class="nav-item" data-view="update" onclick="openView('update')">🔄 Update</div>
+        <div class="nav-item" data-view="billing" onclick="openView('billing')">💳 Billing</div>
+
+        <div class="nav-label" style="margin-top:14px;">RESOURCES</div>
+        <div class="nav-item" onclick="openView('agency')">🏢 Agency / Server</div>
+        <div class="nav-item" onclick="requestWhatsApp('HELP')">❓ Help &amp; Support</div>
+      </div>
+
+      <div class="user-box">
+        <div class="avatar">R</div>
+        <div>
+          <div style="font-size:13px;font-weight:700;">r3mac Workstation</div>
+          <div id="sidebarPlanLabel" style="font-size:11px;color:var(--muted);">Student Plan • v3.2.0</div>
         </div>
-    </div>
+      </div>
+    </aside>
 
-    <div id="checkView" class="view">
-        <div style="text-align: center; border: 1px solid var(--cyan); padding: 20px;">
-            <h2>System Grading</h2>
-            <div id="status">Ready to Benchmark</div>
-            <button onclick="runCheck()">Run Check</button>
+    <main class="main">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view active">
+        <div class="header-row">
+          <div>
+            <h1 id="dashHeading">Home Dashboard</h1>
+            <p id="dashSub" class="sub">Welcome back — continue learning and building with your tools</p>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn amber" onclick="toggleLiteMode()">Simulate Lite Mac</button>
+            <button class="btn" onclick="requestWhatsApp('NEW_PROJECT')">New Project +</button>
+          </div>
         </div>
-    </div>
 
-    <div id="billingView" class="view">
-        <h3>MRR: R12,400</h3>
-        <p>Student: R99 | Personal: R249 | Business: R499</p>
-    </div>
+        <div id="liteBanner" class="lite-banner">
+          <div>
+            <div style="font-weight:700;font-size:15px;color:#fde68a;">Your Mac is Lite — AI runs on Agency Server</div>
+            <div style="font-size:12.5px;color:#fcd34d;margin-top:3px;">Fast, No Fan, No Overheat — offloading intensive AI tasks to agency-r3mac.node (28 tokens/sec).</div>
+          </div>
+          <button class="btn amber" onclick="connectServer()">🔌 Connect to Server</button>
+        </div>
 
-    <script>
-        function switchTab(ev, tab) {
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(tab + 'View').classList.add('active');
-            if (ev && ev.currentTarget) {
-                ev.currentTarget.classList.add('active');
-            }
-        }
-        function switchTabByName(tab) {
-            const btn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.textContent.toLowerCase() === tab);
-            switchTab({ currentTarget: btn }, tab);
-        }
-        function runCheck() {
-            document.getElementById('status').textContent = 'Running benchmark via engine-go...';
-        }
-    </script>
+        <div class="home-split">
+          <div>
+            <div class="section-title">Apps</div>
+            <div class="section-sub">Your active tools</div>
+            <div id="activeAppsGrid" class="apps-grid"></div>
+
+            <div id="lockedHeader">
+              <div class="section-title">Locked Apps</div>
+              <div id="lockedSub" class="section-sub">Available on Personal / Business plan</div>
+              <div id="lockedAppsGrid" class="apps-grid"></div>
+            </div>
+          </div>
+
+          <aside class="tier-panel">
+            <div style="font-size:17px;font-weight:700;margin-bottom:12px;">Tier Selector</div>
+            <div id="tierList"></div>
+            <button class="btn primary" style="width:100%;margin-top:6px;" onclick="requestWhatsApp('UPGRADE_' + currentTier.toUpperCase())">Upgrade Tier</button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- CHECK VIEW -->
+      <section id="view-check" class="view">
+        <div class="header-row">
+          <div>
+            <h1>Check Your Mac</h1>
+            <p class="sub">Run a quick system check to get model recommendations for your Mac</p>
+          </div>
+          <button class="btn primary" onclick="runBenchmark()">⚡ Run Bench</button>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+          <span>System Check Progress</span>
+          <span id="benchStepLabel">Step 2 of 3 • Benchmarking</span>
+        </div>
+        <div class="progress-bar"><div id="benchProgress" class="progress-fill"></div></div>
+
+        <div class="hw-grid">
+          <div class="hw-card">
+            <div style="color:var(--cyan);font-size:22px;">🧠</div>
+            <div class="sub">RAM</div>
+            <div id="hwRam" class="hw-val">16 GB</div>
+            <span class="pill-tag">Detected • LPDDR5</span>
+          </div>
+          <div class="hw-card">
+            <div style="color:var(--cyan);font-size:22px;">💽</div>
+            <div class="sub">Free Disk</div>
+            <div id="hwDisk" class="hw-val">120 GB</div>
+            <span class="pill-tag">Available of 512 GB • 23% free</span>
+          </div>
+          <div class="hw-card">
+            <div style="color:var(--cyan);font-size:22px;"></div>
+            <div class="sub">macOS Version</div>
+            <div id="hwMacOS" class="hw-val">macOS 14.5</div>
+            <span class="pill-tag">Latest • Up to date</span>
+          </div>
+          <div class="hw-card" style="display:flex;flex-direction:column;justify-content:center;gap:8px;">
+            <button class="btn primary" onclick="runBenchmark()">Run Bench</button>
+            <button class="btn amber" onclick="simulate8GB()">Test 8GB Lite</button>
+          </div>
+        </div>
+
+        <div class="bench-box">
+          <div>
+            <div class="sub" style="margin-bottom:8px;">Benchmark Result</div>
+            <div><span id="benchTok" class="tok-big">15</span> <span style="font-size:20px;color:var(--muted);">tokens/sec</span></div>
+            <div class="sub" style="margin-top:6px;">Avg inference throughput on local workload</div>
+            <div style="margin-top:14px;background:#161c24;border:1px solid var(--border);padding:10px 12px;border-radius:10px;">
+              <div style="font-size:11px;color:var(--muted);">Recommended Tier</div>
+              <div id="recTierName" style="font-weight:700;">Student</div>
+              <div style="font-size:11.5px;color:var(--muted);">Optimized for 8–16GB RAM, local or Server AI</div>
+            </div>
+          </div>
+
+          <div style="text-align:center;">
+            <div id="benchGradeBadge" class="grade-badge">✔ PASS</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:6px;">Grade</div>
+          </div>
+
+          <div style="background:#161c24;border:1px solid var(--border);padding:16px;border-radius:12px;">
+            <div class="sub">Recommended Model</div>
+            <div id="recModelId" style="font-size:22px;font-weight:800;color:var(--cyan);margin:4px 0;">llama3.1:8b</div>
+            <div id="recModelMeta" class="sub" style="margin-bottom:14px;">4.9GB • Q4_K_M Quant Compatible</div>
+            <button class="btn primary" style="width:100%;" onclick="openView('install')">⬇ Install</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSTALL VIEW -->
+      <section id="view-install" class="view">
+        <h1>Official App &amp; Model Installer</h1>
+        <p class="sub" style="margin-bottom:18px;">Official sources only — runs <code>scripts/install_script.sh</code> (MLX on Apple Silicon, llama.cpp on Intel).</p>
+        <div class="apps-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="app-card"><div class="app-icon">🦙</div><div class="app-name">Ollama 0.5.7</div><div class="app-desc">ollama.com/download</div></div>
+          <div class="app-card"><div class="app-icon">🖼️</div><div class="app-name">GIMP 2.10.36</div><div class="app-desc">gimp.org/downloads</div></div>
+          <div class="app-card"><div class="app-icon">🎨</div><div class="app-name">Krita 5.2.2</div><div class="app-desc">krita.org/en/download</div></div>
+          <div class="app-card"><div class="app-icon">📒</div><div class="app-name">Zoho Books</div><div class="app-desc">zoho.com/books</div></div>
+        </div>
+      </section>
+
+      <!-- HEALTH / AGENCY / BILLING VIEWS -->
+      <section id="view-health" class="view">
+        <h1>System Health &amp; Self-Heal</h1>
+        <p class="sub" style="margin-bottom:16px;">Auto-repair actions: <code>ollama_not_running</code>, <code>model_missing</code>, <code>disk_full</code>, <code>manifest_outdated</code>.</p>
+        <button class="btn primary" onclick="alert('Running health repair check via engine-go...')">🔧 Run Repair Check</button>
+      </section>
+
+      <section id="view-agency" class="view">
+        <h1>Agency / Server Cluster (Proxmox)</h1>
+        <p class="sub" style="margin-bottom:16px;">Offload node: <code>agency-r3mac.node</code> • Endpoint: <code>http://192.168.1.101:11434</code> • Throughput: 28 tokens/sec.</p>
+        <button class="btn primary" onclick="connectServer()">Test Agency Node Connection</button>
+      </section>
+
+      <section id="view-billing" class="view">
+        <h1>Plans &amp; Upgrades</h1>
+        <p class="sub" style="margin-bottom:16px;">Unlock Personal, Business, or Agency tiers directly via WhatsApp (+27 62 046 0983).</p>
+        <div id="billingCards" class="apps-grid" style="grid-template-columns:repeat(4,1fr);"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-group">
+      <span>● <b id="footerHealth" style="color:#4ade80;">System Health: Operational</b></span>
+      <span id="footerTok">Speed: 15 tokens/sec</span>
+      <span id="footerRam">RAM: 16GB</span>
+      <span id="footerDisk">Storage: 120/512GB</span>
+    </div>
+    <div class="footer-group">
+      <span>Manifest v3.2.0 • Auto-sync ON</span>
+      <button class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openView('update')">Update</button>
+      <button class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openView('health')">Repair</button>
+    </div>
+  </footer>
+
+  <script>
+    const APPS = [
+      { id: 'study', name: 'Study', sub: 'Flashcards & Notes', biz: 'Learning modules', icon: '📖' },
+      { id: 'write', name: 'Write', sub: 'Drafting & editing', biz: 'Editor & Notes', icon: '✍️' },
+      { id: 'research', name: 'Research', sub: 'Sources & Insights', biz: 'Knowledge lookup', icon: '🔍' },
+      { id: 'revise', name: 'Revise', sub: 'Improve & Feedback', biz: 'Review & edit', icon: '🔄' },
+      { id: 'create', name: 'Create', sub: 'Generate Content', biz: 'Content generator', icon: '✨' },
+      { id: 'gimp', name: 'GIMP', sub: 'Image Editor', biz: 'Image editor', icon: '🖼️' },
+      { id: 'krita', name: 'Krita', sub: 'Digital Painting', biz: 'Digital painting', icon: '🎨' },
+      { id: 'workflows', name: 'AI Workflows', sub: 'Advanced AI Pipelines', biz: 'Automations & pipelines', icon: '🧬' },
+      { id: 'zoho', name: 'Zoho Books', sub: 'Finance & invoices', biz: 'Finance & invoices', icon: '📒' },
+      { id: 'admin', name: 'Admin Panel', sub: 'Users, roles & permissions', biz: 'Users, roles & permissions', icon: '🛡️' }
+    ];
+
+    const TIERS = {
+      student: {
+        label: 'Student', price: 'Free / Setup', desc: 'Basic access to Study, Write, Research, Revise & Create',
+        unlocked: ['study', 'write', 'research', 'revise', 'create']
+      },
+      personal: {
+        label: 'Personal', price: 'R249 / month', rec: 'Recommended',
+        desc: 'Access all core apps + GIMP, Krita & AI Workflows',
+        unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows']
+      },
+      business: {
+        label: 'Business', price: 'R499 / month',
+        desc: 'Full workstation + Zoho Books & Admin Panel',
+        unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin']
+      },
+      agency: {
+        label: 'Agency / Server', price: 'Custom Fleet',
+        desc: 'Multi-Mac cluster & agency-r3mac.node management',
+        unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin']
+      }
+    };
+
+    let currentTier = 'student';
+    let isLite = false;
+
+    function openView(name) {
+      const target = document.getElementById('view-' + name) ? name : 'home';
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + target).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === target));
+      document.querySelectorAll('.top-tab').forEach(t => t.classList.toggle('active', t.textContent.toLowerCase() === target));
+    }
+
+    function selectTier(tier) {
+      currentTier = tier;
+      render();
+    }
+
+    function toggleLiteMode() {
+      isLite = !isLite;
+      render();
+    }
+
+    function simulate8GB() {
+      isLite = true;
+      document.getElementById('hwRam').textContent = '8 GB';
+      document.getElementById('hwDisk').textContent = '40 GB';
+      document.getElementById('benchTok').textContent = '9';
+      const badge = document.getElementById('benchGradeBadge');
+      badge.textContent = '⚡ LITE (Server AI)';
+      badge.classList.add('lite');
+      document.getElementById('recModelId').textContent = 'llama3.2:3b';
+      document.getElementById('recModelMeta').textContent = '2.0GB • Offloads to agency-r3mac.node';
+      render();
+    }
+
+    function runBenchmark() {
+      document.getElementById('benchStepLabel').textContent = 'Step 3 of 3 • Complete';
+      document.getElementById('benchProgress').style.width = '100%';
+      if (!isLite) {
+        document.getElementById('benchTok').textContent = '15';
+        const badge = document.getElementById('benchGradeBadge');
+        badge.textContent = '✔ PASS';
+        badge.classList.remove('lite');
+      }
+    }
+
+    function connectServer() {
+      alert('Connected to agency-r3mac.node (http://192.168.1.101:11434) at 28 tokens/sec.');
+    }
+
+    function requestWhatsApp(code) {
+      window.open('https://wa.me/27620460983?text=' + encodeURIComponent(code), '_blank');
+    }
+
+    function render() {
+      const tier = TIERS[currentTier];
+      const isBiz = currentTier === 'business' || currentTier === 'agency';
+      const pill = document.getElementById('headerTierPill');
+      pill.textContent = isLite ? 'Lite Tier' : tier.label + ' Tier';
+      pill.className = 'pill-tag ' + (isLite ? 'lite' : (isBiz ? 'business' : ''));
+
+      document.getElementById('dashHeading').textContent = isBiz ? 'Business Tier Dashboard' : (isLite ? 'r3mac Learner Hub Lite' : 'Home Dashboard');
+      document.getElementById('dashSub').textContent = isBiz ? 'All systems operational — tools and modules unlocked' : 'Welcome back — continue learning and building with your tools';
+      document.getElementById('sidebarPlanLabel').textContent = tier.label + ' Plan • v3.2.0';
+
+      const dot = document.getElementById('healthDot');
+      const hText = document.getElementById('healthText');
+      dot.className = isLite ? 'dot amber' : 'dot';
+      hText.textContent = isLite ? 'Health: Lite • Server AI Active' : 'Health: Pass';
+      document.getElementById('liteBanner').classList.toggle('show', isLite);
+
+      const activeGrid = document.getElementById('activeAppsGrid');
+      activeGrid.className = 'apps-grid' + (isBiz ? ' business-grid' : '');
+      const unlockedApps = APPS.filter(a => tier.unlocked.includes(a.id));
+      activeGrid.innerHTML = unlockedApps.map((a, idx) => `
+        <div class="app-card ${idx === 0 && !isLite ? 'featured' : ''} ${isLite ? 'lite-mode' : ''}">
+          ${isLite ? '<div class="server-tag">Server AI</div>' : ''}
+          <div class="app-icon">${a.icon}</div>
+          <div class="app-name">${a.name}</div>
+          <div class="app-desc">${isBiz ? a.biz : a.sub}</div>
+        </div>
+      `).join('');
+
+      const lockedApps = APPS.filter(a => !tier.unlocked.includes(a.id));
+      document.getElementById('lockedHeader').style.display = lockedApps.length ? 'block' : 'none';
+      document.getElementById('lockedAppsGrid').innerHTML = lockedApps.map(a => `
+        <div class="app-card" onclick="requestWhatsApp('UNLOCK_${a.id.toUpperCase()}')">
+          <span class="lock-badge">🔒</span>
+          <div class="app-icon" style="color:#64748b;">${a.icon}</div>
+          <div class="app-name">${a.name}</div>
+          <div class="app-desc">${a.sub} • Locked</div>
+          <div class="pro-pill"><b>PRO</b> Locked • Upgrade to unlock</div>
+        </div>
+      `).join('');
+
+      document.getElementById('tierList').innerHTML = Object.entries(TIERS).map(([key, t]) => `
+        <div class="tier-option ${key === currentTier ? 'selected' : ''}" onclick="selectTier('${key}')">
+          <div class="tier-head"><span>${t.label}</span><span>${key === currentTier ? '◉' : '○'}</span></div>
+          ${t.rec ? `<div class="tier-rec">${t.rec}</div>` : ''}
+          <div class="tier-desc">${t.desc}</div>
+          <div style="font-size:12px;color:var(--cyan);margin-top:4px;font-weight:600;">${t.price}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('billingCards').innerHTML = Object.entries(TIERS).map(([key, t]) => `
+        <div class="app-card ${key === currentTier ? 'featured' : ''}" onclick="selectTier('${key}')">
+          <div class="app-name">${t.label}</div>
+          <div style="color:var(--cyan);font-weight:700;margin:6px 0;">${t.price}</div>
+          <div class="app-desc">${t.desc}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('footerTok').textContent = isLite ? 'Server: 28 tokens/sec' : 'Local: 15 tokens/sec';
+      document.getElementById('footerRam').textContent = isLite ? 'RAM: 8GB' : 'RAM: 16GB';
+      document.getElementById('footerDisk').textContent = isLite ? 'Storage: 40GB free' : 'Storage: 120/512GB';
+    }
+
+    render();
+  </script>
 </body>
 </html>

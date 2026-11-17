@@ -1,3 +1,3 @@
-module r3mac-learner-hub/engine-go
+module github.com/r3mac/learner-hub-engine
 
-go 1.25
+go 1.21

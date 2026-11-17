@@ -1,23 +1,18 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 5.9
 import PackageDescription
 
 let package = Package(
-    name: "EngineApp",
-    platforms: [.macOS(.v15)],
+    name: "R3macLearnerHub",
+    platforms: [
+        .macOS(.v13)
+    ],
     products: [
-        .executable(name: "EngineApp", targets: ["EngineApp"]),
-        .library(name: "EngineClient", targets: ["EngineClient"]),
+        .executable(name: "R3macLearnerHub", targets: ["R3macLearnerHub"])
     ],
     targets: [
         .executableTarget(
-            name: "EngineApp",
-            dependencies: ["EngineClient"],
-            path: "Sources/EngineApp"
-        ),
-        .target(
-            name: "EngineClient",
-            dependencies: [],
-            path: "Sources/EngineClient"
-        ),
+            name: "R3macLearnerHub",
+            path: "Sources/R3macLearnerHub"
+        )
     ]
 )

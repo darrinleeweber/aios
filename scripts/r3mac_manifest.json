@@ -1,6 +1,12 @@
 {
-  "manifest_version": "3.1.0",
-  "last_updated": "2026-11-13T12:00:00Z",
+  "manifest_version": "3.2.0",
+  "last_updated": "2026-11-17T12:00:00Z",
+  "whatsapp_contact": "+27 62 046 0983",
+  "agency_node": {
+    "hostname": "agency-r3mac.node",
+    "endpoint": "http://192.168.1.101:11434",
+    "server_tokens_sec": 28
+  },
   "grading_rules": {
     "machine_grades": {
       "A+": {
@@ -10,7 +16,7 @@
       },
       "A": {
         "label": "Revive Grade",
-        "multiplier": 1,
+        "multiplier": 1.0,
         "criteria": "OCLP Sequoia, SSD Health >80%, Minor cosmetic wear."
       },
       "B": {
@@ -24,7 +30,7 @@
         "criteria": "Needs hardware repair (Butterfly keyboard, failing battery, cracked glass)."
       }
     },
-    "base_values": {
+    "base_values_zar": {
       "mbp_13_2015": 3500,
       "mbp_13_2017": 5200,
       "mbp_15_2015": 5500,
@@ -35,8 +41,12 @@
   "models": {
     "pass": {
       "id": "llama3.1:8b",
+      "display_size": "4.9GB",
+      "quant": "Q4_K_M Quant Compatible",
       "min_ram_gb": 16,
+      "min_free_disk_gb": 20,
       "min_tokens_sec": 15,
+      "recommended_tier": "student",
       "engine_map": {
         "arm64": "mlx-community/Meta-Llama-3.1-8B-Instruct-4bit",
         "x86_64": "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf"
@@ -44,8 +54,14 @@
     },
     "lite": {
       "id": "llama3.2:3b",
+      "display_size": "2.0GB",
+      "quant": "Q4_K_M / Server Offload",
       "min_ram_gb": 8,
+      "min_free_disk_gb": 10,
       "min_tokens_sec": 8,
+      "recommended_tier": "student",
+      "offload_node": "agency-r3mac.node",
+      "endpoint": "http://192.168.1.101:11434",
       "engine_map": {
         "arm64": "mlx-community/Llama-3.2-3B-Instruct-4bit",
         "x86_64": "Llama-3.2-3B-Instruct-Q4_K_M.gguf"
@@ -53,24 +69,55 @@
     },
     "fail": {
       "id": "agency_server_ai",
+      "offload_node": "agency-r3mac.node",
       "endpoint": "http://192.168.1.101:11434"
     }
   },
+  "apps": [
+    { "id": "study", "name": "Study", "subtitle": "Flashcards & Notes", "business_subtitle": "Learning modules", "icon": "book", "min_tier": "student" },
+    { "id": "write", "name": "Write", "subtitle": "Drafting & editing", "business_subtitle": "Editor & Notes", "icon": "edit", "min_tier": "student" },
+    { "id": "research", "name": "Research", "subtitle": "Sources & Insights", "business_subtitle": "Knowledge lookup", "icon": "search", "min_tier": "student" },
+    { "id": "revise", "name": "Revise", "subtitle": "Improve & Feedback", "business_subtitle": "Review & edit", "icon": "refresh", "min_tier": "student" },
+    { "id": "create", "name": "Create", "subtitle": "Generate Content", "business_subtitle": "Content generator", "icon": "sparkles", "min_tier": "student" },
+    { "id": "gimp", "name": "GIMP", "subtitle": "Image Editor", "business_subtitle": "Image editor", "icon": "image", "min_tier": "personal" },
+    { "id": "krita", "name": "Krita", "subtitle": "Digital Painting", "business_subtitle": "Digital painting", "icon": "brush", "min_tier": "personal" },
+    { "id": "workflows", "name": "AI Workflows", "subtitle": "Advanced AI Pipelines", "business_subtitle": "Automations & pipelines", "icon": "workflow", "min_tier": "personal" },
+    { "id": "zoho", "name": "Zoho Books", "subtitle": "Finance & invoices", "business_subtitle": "Finance & invoices", "icon": "ledger", "min_tier": "business" },
+    { "id": "admin", "name": "Admin Panel", "subtitle": "Users, roles & permissions", "business_subtitle": "Users, roles & permissions", "icon": "shield", "min_tier": "business" }
+  ],
   "tiers": {
     "student": {
-      "label": "Student AI Workstation",
-      "tiles_unlocked": ["study", "write", "research", "revise", "create", "ai_engine"],
+      "label": "Student",
+      "badge": "Free / Student Plan",
+      "price_label": "Free / One-Time Setup",
+      "description": "Basic access to Study, Write, Research, Revise & Create",
+      "tiles_unlocked": ["study", "write", "research", "revise", "create"],
       "upgrade_path": "personal"
     },
     "personal": {
-      "label": "Personal AI Workstation",
-      "tiles_unlocked": ["study", "write", "research", "revise", "create", "ai_engine", "gimp", "krita", "workflows"],
+      "label": "Personal",
+      "badge": "Pro / Personal",
+      "price_label": "R249 / month",
+      "recommended": true,
+      "description": "Access all core apps + GIMP, Krita & AI Workflows",
+      "tiles_unlocked": ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows"],
       "upgrade_path": "business"
     },
     "business": {
-      "label": "Business AI Workstation",
-      "tiles_unlocked": ["study", "write", "research", "revise", "create", "ai_engine", "gimp", "krita", "workflows", "zoho", "crm_sync"],
+      "label": "Business",
+      "badge": "Business Tier",
+      "price_label": "R499 / month",
+      "description": "Full workstation + Zoho Books, Admin Panel & Proxmox-ready",
+      "tiles_unlocked": ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows", "zoho", "admin"],
       "upgrade_path": "agency"
+    },
+    "agency": {
+      "label": "Agency / Server",
+      "badge": "Agency Server",
+      "price_label": "Custom Fleet",
+      "description": "Multi-Mac management, custom manifest & agency-r3mac.node cluster",
+      "tiles_unlocked": ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows", "zoho", "admin"],
+      "upgrade_path": ""
     }
   }
 }
