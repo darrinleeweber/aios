@@ -1,0 +1,17 @@
+# Package manager artifacts
+.build/
+*.xcworkspace
+*.xcodeproj
+DerivedData/
+
+# Swift package manager
+.packages/
+
+# DS_Store
+.DS_Store
+
+# Codesigning
+*.app
+
+# Temp
+/tmp/r3mac-engine
