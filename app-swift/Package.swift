@@ -12,7 +12,8 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "R3macLearnerHub",
-            path: "Sources/R3macLearnerHub"
+            path: "Sources/R3macLearnerHub",
+            resources: [.process("Resources")]
         )
     ]
 )

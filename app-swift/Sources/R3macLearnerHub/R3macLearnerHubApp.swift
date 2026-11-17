@@ -24,9 +24,34 @@ final class HubStore: ObservableObject {
 
     func runGoCheck(simulateLite: Bool = false) {
         isLiteMode = simulateLite
+
+        // Locate the prebuilt r3mac-engine binary.
+        // Order: app bundle Resources → relative fallback → /tmp (dev).
+        var engineURL: URL?
+        if let bundleURL = Bundle.main.resourceURL?
+            .appendingPathComponent("r3mac-engine"),
+            FileManager.default.fileExists(atPath: bundleURL.path) {
+            engineURL = bundleURL
+        } else if let cwd = FileManager.default.currentDirectoryPath.components(separatedBy: "/app-swift").first {
+            let relative = URL(fileURLWithPath: cwd)
+                .appendingPathComponent("engine-go/r3mac-engine")
+            if FileManager.default.fileExists(atPath: relative.path) {
+                engineURL = relative
+            }
+        }
+        if engineURL == nil, FileManager.default.fileExists(atPath: "/tmp/r3mac-engine") {
+            engineURL = URL(fileURLWithPath: "/tmp/r3mac-engine")
+        }
+
+        guard let engineURL else {
+            // No binary available — fall back to simulated results
+            setFallbackReport(simulateLite: simulateLite)
+            return
+        }
+
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        var args = ["go", "run", ".", "check", "--manifest", "../scripts/r3mac_manifest.json"]
+        process.executableURL = engineURL
+        var args = ["check", "--manifest", "../scripts/r3mac_manifest.json"]
         if simulateLite {
             args += ["--ram", "8", "--disk", "40", "--tokens", "9"]
         }
@@ -53,9 +78,13 @@ final class HubStore: ObservableObject {
                 return
             }
         } catch {
-            // Fallback when running standalone outside workspace
+            // Fall through to simulated fallback
         }
 
+        setFallbackReport(simulateLite: simulateLite)
+    }
+
+    private func setFallbackReport(simulateLite: Bool) {
         if simulateLite {
             report = CheckReport(
                 grade: "LITE",
