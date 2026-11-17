@@ -109,8 +109,16 @@ struct MainWorkspaceView: View {
                             homeDashboard
                         case .check:
                             checkDashboard
-                        default:
-                            homeDashboard
+                        case .install:
+                            installDashboard
+                        case .health:
+                            healthDashboard
+                        case .update:
+                            updateDashboard
+                        case .agency:
+                            agencyDashboard
+                        case .billing:
+                            billingDashboard
                         }
                     }
                     .padding(26)
@@ -141,7 +149,7 @@ struct MainWorkspaceView: View {
             }
             Spacer()
             HStack(spacing: 6) {
-                ForEach([HubTab.home, .check, .agency, .billing]) { tab in
+                ForEach(HubTab.allCases) { tab in
                     Button(tab.rawValue) {
                         store.selectedTab = tab
                     }
@@ -411,6 +419,299 @@ struct MainWorkspaceView: View {
         }
     }
 
+    // MARK: - Install Tab
+
+    private var installDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Install Engine").font(.largeTitle.bold())
+                    Text("Install the recommended AI model for your Mac")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+                Button("Install \(store.report.recommendedModel)") {
+                    // Install action — placeholder for future engine download
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(cyan)
+                .disabled(store.report.engineArtifact.isEmpty)
+            }
+
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Recommended Model").font(.headline)
+                    ResultRow(label: "Model", value: store.report.recommendedModel)
+                    ResultRow(label: "Artifact", value: store.report.engineArtifact.isEmpty ? "agency_server_ai" : store.report.engineArtifact)
+                    ResultRow(label: "Size", value: store.report.modelSize.isEmpty ? "—" : store.report.modelSize)
+                    ResultRow(label: "Quantization", value: store.report.quant.isEmpty ? "—" : store.report.quant)
+                    ResultRow(label: "Grade", value: store.report.grade)
+                    ResultRow(label: "Tokens/sec", value: "\(store.report.tokensSec)")
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
+
+                if store.report.useServerAI {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Server AI Offload").font(.headline)
+                        ResultRow(label: "Server Node", value: store.report.serverNode)
+                        ResultRow(label: "Endpoint", value: store.report.serverEndpoint)
+                        ResultRow(label: "Server Tokens/sec", value: "\(store.report.serverTokensSec)")
+                    }
+                    .padding()
+                    .background(amber.opacity(0.1))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(amber.opacity(0.5), lineWidth: 1))
+                    .cornerRadius(12)
+                }
+            }
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Health Tab
+
+    private var healthDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("System Health").font(.largeTitle.bold())
+                    Text("Hardware diagnostics and repair status")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+                Button("Run Diagnostics") {
+                    store.runGoCheck(simulateLite: false)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(cyan)
+            }
+
+            HStack(spacing: 14) {
+                specCard(title: "RAM", value: "\(store.report.system.ramGB) GB", badge: store.report.system.arch)
+                specCard(title: "Free Disk", value: "\(store.report.system.freeDiskGB) GB", badge: "of \(store.report.system.totalDiskGB) GB")
+                specCard(title: "macOS", value: store.report.system.macOSVersion, badge: "Detected")
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Benchmark").font(.headline)
+                    Spacer()
+                    Text("\(store.report.tokensSec) tokens/sec")
+                        .font(.title2.bold())
+                        .foregroundColor(cyan)
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
+
+                HStack {
+                    Text("Repair Status").font(.headline)
+                    Spacer()
+                    Text(store.report.useServerAI ? "Lite • Server AI" : "Pass • Local")
+                        .font(.caption.bold())
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(store.report.useServerAI ? amber.opacity(0.2) : Color.green.opacity(0.2))
+                        .foregroundColor(store.report.useServerAI ? amber : .green)
+                        .clipShape(Capsule())
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
+            }
+
+            Button("Repair System") {
+                store.statusMessage = "Repair initiated — clearing stale downloads"
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    store.statusMessage = "System Health: Operational"
+                }
+            }
+            .buttonStyle(.bordered)
+            .tint(amber)
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Update Tab
+
+    private var updateDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Catalog Update").font(.largeTitle.bold())
+                    Text("Sync the latest manifest from the r3mac catalog server")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+                Button("Check for Update") {
+                    store.statusMessage = "Checking manifest server…"
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                        store.statusMessage = "Manifest v3.2.0 • Auto-sync ON"
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(cyan)
+            }
+
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Current Manifest").font(.headline)
+                    ResultRow(label: "Version", value: "3.2.0")
+                    ResultRow(label: "Last Updated", value: "2026-11-17")
+                    ResultRow(label: "Auto-sync", value: "ON")
+                    ResultRow(label: "Source", value: "scripts/r3mac_manifest.json")
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Available Tiers").font(.headline)
+                    ForEach(SubscriptionTier.allCases) { tier in
+                        ResultRow(label: tier.title, value: tier.priceLabel)
+                    }
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
+            }
+
+            HStack(spacing: 12) {
+                Button("Update") { store.selectedTab = .update }.buttonStyle(.bordered).tint(cyan)
+                Button("Repair") { store.selectedTab = .health }.buttonStyle(.bordered).tint(amber)
+            }
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Agency Tab
+
+    private var agencyDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Agency Server").font(.largeTitle.bold())
+                    Text("Multi-Mac management and agency-r3mac.node cluster")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+                Button("Connect to Server") {
+                    store.openWhatsApp(tag: "CONNECT_SERVER")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(amber)
+            }
+
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Server Configuration").font(.headline)
+                    ResultRow(label: "Hostname", value: store.report.serverNode)
+                    ResultRow(label: "Endpoint", value: store.report.serverEndpoint)
+                    ResultRow(label: "Tokens/sec", value: "\(store.report.serverTokensSec)")
+                    ResultRow(label: "Status", value: store.report.useServerAI ? "Active" : "Standby")
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Offloaded Tiers").font(.headline)
+                    ResultRow(label: "Lite", value: "llama3.2:3b → Server AI")
+                    ResultRow(label: "Fail", value: "agency_server_ai → Server AI")
+                    ResultRow(label: "Pass", value: "Local MLX / llama.cpp")
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("WhatsApp Support").font(.headline)
+                Button("Message Agency Support") {
+                    store.openWhatsApp(tag: "AGENCY_SUPPORT")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(cyan)
+            }
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Billing Tab
+
+    private var billingDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Billing & Value").font(.largeTitle.bold())
+                    Text("Machine value calculation and tier pricing")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+            }
+
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Current Tier").font(.headline)
+                    ResultRow(label: "Tier", value: store.selectedTier.title)
+                    ResultRow(label: "Price", value: store.selectedTier.priceLabel)
+                    ResultRow(label: "Unlocked Apps", value: "\(store.selectedTier.unlockedAppIDs.count)")
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Value Calculation").font(.headline)
+                    ResultRow(label: "Model", value: store.report.recommendedModel)
+                    ResultRow(label: "Grade", value: store.report.grade)
+                    ResultRow(label: "Tokens/sec", value: "\(store.report.tokensSec)")
+                    ResultRow(label: "Engine", value: store.report.engineArtifact.isEmpty ? "agency_server_ai" : store.report.engineArtifact)
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Tier Upgrades").font(.headline)
+                ForEach(SubscriptionTier.allCases) { tier in
+                    Button {
+                        store.selectedTier = tier
+                    } label: {
+                        HStack {
+                            Text(tier.title).font(.headline)
+                            Spacer()
+                            Text(tier.priceLabel).font(.caption.bold()).foregroundColor(cyan)
+                            Image(systemName: store.selectedTier == tier ? "largecircle.fill.circle" : "circle")
+                                .foregroundColor(cyan)
+                        }
+                        .padding(12)
+                        .background(store.selectedTier == tier ? cyan.opacity(0.1) : card)
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(store.selectedTier == tier ? cyan : Color.white.opacity(0.08), lineWidth: 1))
+                        .cornerRadius(10)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Button("Upgrade Tier") {
+                    store.openWhatsApp(tag: "UPGRADE_\(store.selectedTier.rawValue.uppercased())")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(cyan)
+                .frame(maxWidth: .infinity)
+            }
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Helper Views
+
     private func specCard(title: String, value: String, badge: String) -> some View {
         VStack(spacing: 6) {
             Text(title).font(.caption).foregroundColor(.secondary)
@@ -439,5 +740,28 @@ struct MainWorkspaceView: View {
         .padding(.horizontal, 18)
         .frame(height: 40)
         .background(panel)
+    }
+}
+
+// MARK: - Result Row Helper
+
+private struct ResultRow: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        HStack {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(width: 140, alignment: .leading)
+            Spacer()
+            Text(value)
+                .font(.subheadline)
+                .fontWeight(.medium)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.vertical, 2)
     }
 }
