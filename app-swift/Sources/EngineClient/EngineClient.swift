@@ -8,16 +8,16 @@ import Foundation
 ///            -tokens <tok/s> -arch <arm64|x86_64>
 ///
 /// Output is JSON on stdout matching `GradeResult`.
-actor EngineClient {
+public final class EngineClient: ObservableObject {
     /// Filesystem URL to the `engine-go` CLI binary.
     /// Default: `../engine-go/cmd/engine` relative to the app bundle, or a
     /// prebuilt binary at `/tmp/engine-go` during development.
-    let cliPath: URL
+    public let cliPath: URL
 
     /// Create an engine client.
     /// - Parameter cliPath: URL to the `engine-go` binary. Defaults to a
     ///   prebuilt binary at `/tmp/engine-go` for development convenience.
-    init(cliPath: URL? = nil) {
+    public init(cliPath: URL? = nil) {
         if let cliPath {
             self.cliPath = cliPath
         } else if FileManager.default.fileExists(atPath: "/tmp/engine-go") {
@@ -31,7 +31,8 @@ actor EngineClient {
     /// - Parameter spec: The machine hardware/benchmark state to grade.
     /// - Returns: The full grading result from the Go engine.
     /// - Throws: `EngineClientError` if the CLI is missing, fails, or returns invalid JSON.
-    func evaluate(spec: MachineSpec) async throws -> GradeResult {
+    @MainActor
+    public func evaluate(spec: MachineSpec) async throws -> GradeResult {
         guard FileManager.default.fileExists(atPath: cliPath.path) else {
             throw EngineClientError.cliNotFound
         }

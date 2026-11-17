@@ -1,7 +1,7 @@
 import Foundation
 
 /// Errors thrown by `EngineClient` when invoking the Go CLI or parsing output.
-enum EngineClientError: Error, LocalizedError {
+public enum EngineClientError: Error, LocalizedError, Sendable {
     /// The `engine-go` CLI binary could not be found at the expected path.
     case cliNotFound
     /// The CLI returned malformed JSON that could not be decoded.
@@ -11,7 +11,7 @@ enum EngineClientError: Error, LocalizedError {
     /// The manifest file at the configured path does not exist.
     case manifestMissing
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .cliNotFound:
             return "engine-go CLI not found. Build it with: cd engine-go && go build -o engine ./cmd/engine/"

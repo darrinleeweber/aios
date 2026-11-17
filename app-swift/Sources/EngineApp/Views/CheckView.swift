@@ -3,9 +3,9 @@ import EngineClient
 
 /// Check view: machine spec input form + async evaluation + results display.
 struct CheckView: View {
-    @State private var client = EngineClient()
-    @State private var result: GradeResult?
-    @State private var errorMessage: String?
+    @StateObject var client: EngineClient
+    @Binding var result: GradeResult?
+    @Binding var errorMessage: String?
     @State private var isEvaluating = false
 
     // Form state
