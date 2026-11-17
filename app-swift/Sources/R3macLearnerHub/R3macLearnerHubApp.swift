@@ -19,7 +19,7 @@ final class HubStore: ObservableObject {
     @Published var selectedTab: HubTab = .home
     @Published var selectedTier: SubscriptionTier = .student
     @Published var isLiteMode: Bool = false
-    @Published var report: CheckReport = .defaultPass
+    var report: CheckReport = .defaultPass
     @Published var statusMessage: String = "System Health: Operational"
 
     func runGoCheck(simulateLite: Bool = false) {
@@ -69,6 +69,7 @@ final class HubStore: ObservableObject {
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
             if let decoded = try? JSONDecoder().decode(CheckReport.self, from: data) {
                 DispatchQueue.main.async {
+                    self.objectWillChange.send()
                     self.report = decoded
                     self.isLiteMode = decoded.useServerAI
                     self.statusMessage = decoded.useServerAI
@@ -98,11 +99,34 @@ final class HubStore: ObservableObject {
                 serverNode: "agency-r3mac.node",
                 serverEndpoint: "http://192.168.1.101:11434",
                 serverTokensSec: 28,
-                system: .init(arch: "x86_64", ramGB: 8, freeDiskGB: 40, totalDiskGB: 256, macOSVersion: "macOS 14.5", tokensSec: 9)
+                baseValue: 0,
+                multiplier: 0.0,
+                adjustedValue: 0,
+                modelId: "mbp_13_2015",
+                machineGrade: "LITE",
+                system: .init(arch: "x86_64", ramGB: 8, freeDiskGB: 40, totalDiskGB: 256, macOSVersion: "macOS 14.5", tokensSec: 9, modelId: "mbp_13_2015")
             )
             statusMessage = "Health: Lite • Server AI Active"
         } else {
-            report = .defaultPass
+            report = CheckReport(
+                grade: "PASS",
+                tokensSec: 15,
+                recommendedTier: "student",
+                recommendedModel: "llama3.1:8b",
+                modelSize: "4.9GB",
+                quant: "Q4_K_M Quant Compatible",
+                engineArtifact: "mlx-community/Meta-Llama-3.1-8B-Instruct-4bit",
+                useServerAI: false,
+                serverNode: "agency-r3mac.node",
+                serverEndpoint: "http://192.168.1.101:11434",
+                serverTokensSec: 28,
+                baseValue: 9350,
+                multiplier: 1.0,
+                adjustedValue: 9350,
+                modelId: "mbp_13_2015",
+                machineGrade: "A+",
+                system: .init(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15, modelId: "mbp_13_2015")
+            )
             statusMessage = "System Health: Operational"
         }
     }
@@ -699,8 +723,11 @@ struct MainWorkspaceView: View {
                     Text("Value Calculation").font(.headline)
                     ResultRow(label: "Model", value: store.report.recommendedModel)
                     ResultRow(label: "Grade", value: store.report.grade)
-                    ResultRow(label: "Tokens/sec", value: "\(store.report.tokensSec)")
-                    ResultRow(label: "Engine", value: store.report.engineArtifact.isEmpty ? "agency_server_ai" : store.report.engineArtifact)
+                    ResultRow(label: "Machine Grade", value: store.report.machineGrade)
+                    ResultRow(label: "Base Value (ZAR)", value: "\(store.report.baseValue)")
+                    ResultRow(label: "Grade Multiplier", value: String(format: "%.1f×", store.report.multiplier))
+                    ResultRow(label: "Adjusted Value (ZAR)", value: "\(store.report.adjustedValue)")
+                    ResultRow(label: "Model ID", value: store.report.modelId)
                 }
                 .padding()
                 .background(card)

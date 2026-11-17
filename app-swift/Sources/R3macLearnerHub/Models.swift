@@ -105,6 +105,11 @@ struct CheckReport: Codable {
     let serverNode: String
     let serverEndpoint: String
     let serverTokensSec: Int
+    let baseValue: Int
+    let multiplier: Float
+    let adjustedValue: Int
+    let modelId: String
+    let machineGrade: String
     let system: SystemMetrics
 
     enum CodingKeys: String, CodingKey {
@@ -119,6 +124,11 @@ struct CheckReport: Codable {
         case serverNode = "server_node"
         case serverEndpoint = "server_endpoint"
         case serverTokensSec = "server_tokens_sec"
+        case baseValue = "base_value_zar"
+        case multiplier = "multiplier"
+        case adjustedValue = "adjusted_value_zar"
+        case modelId = "model_id"
+        case machineGrade = "machine_grade"
         case system
     }
 
@@ -134,7 +144,12 @@ struct CheckReport: Codable {
         serverNode: "agency-r3mac.node",
         serverEndpoint: "http://192.168.1.101:11434",
         serverTokensSec: 28,
-        system: .init(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15)
+        baseValue: 9350,
+        multiplier: 1.0,
+        adjustedValue: 9350,
+        modelId: "mbp_13_2015",
+        machineGrade: "A+",
+        system: .init(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15, modelId: "mbp_13_2015")
     )
 }
 
@@ -145,6 +160,7 @@ struct SystemMetrics: Codable {
     let totalDiskGB: Int
     let macOSVersion: String
     let tokensSec: Int
+    let modelId: String
 
     enum CodingKeys: String, CodingKey {
         case arch
@@ -153,5 +169,6 @@ struct SystemMetrics: Codable {
         case totalDiskGB = "total_disk_gb"
         case macOSVersion = "macos_version"
         case tokensSec = "tokens_sec"
+        case modelId = "model_id"
     }
 }
