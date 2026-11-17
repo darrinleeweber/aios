@@ -1,0 +1,76 @@
+{
+  "manifest_version": "3.1.0",
+  "last_updated": "2026-11-13T12:00:00Z",
+  "grading_rules": {
+    "machine_grades": {
+      "A+": {
+        "label": "Pristine / AI-Ready",
+        "multiplier": 1.1,
+        "criteria": "Native Sequoia support, SSD Health >95%, No cosmetic wear."
+      },
+      "A": {
+        "label": "Revive Grade",
+        "multiplier": 1,
+        "criteria": "OCLP Sequoia, SSD Health >80%, Minor cosmetic wear."
+      },
+      "B": {
+        "label": "Learner Grade",
+        "multiplier": 0.8,
+        "criteria": "Functional, Battery cycles >500, Staingate/Minor dents."
+      },
+      "C": {
+        "label": "Project Grade",
+        "multiplier": 0.5,
+        "criteria": "Needs hardware repair (Butterfly keyboard, failing battery, cracked glass)."
+      }
+    },
+    "base_values": {
+      "mbp_13_2015": 3500,
+      "mbp_13_2017": 5200,
+      "mbp_15_2015": 5500,
+      "imac_27_2015": 8500,
+      "mba_13_2017": 3200
+    }
+  },
+  "models": {
+    "pass": {
+      "id": "llama3.1:8b",
+      "min_ram_gb": 16,
+      "min_tokens_sec": 15,
+      "engine_map": {
+        "arm64": "mlx-community/Meta-Llama-3.1-8B-Instruct-4bit",
+        "x86_64": "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf"
+      }
+    },
+    "lite": {
+      "id": "llama3.2:3b",
+      "min_ram_gb": 8,
+      "min_tokens_sec": 8,
+      "engine_map": {
+        "arm64": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+        "x86_64": "Llama-3.2-3B-Instruct-Q4_K_M.gguf"
+      }
+    },
+    "fail": {
+      "id": "agency_server_ai",
+      "endpoint": "http://192.168.1.101:11434"
+    }
+  },
+  "tiers": {
+    "student": {
+      "label": "Student AI Workstation",
+      "tiles_unlocked": ["study", "write", "research", "revise", "create", "ai_engine"],
+      "upgrade_path": "personal"
+    },
+    "personal": {
+      "label": "Personal AI Workstation",
+      "tiles_unlocked": ["study", "write", "research", "revise", "create", "ai_engine", "gimp", "krita", "workflows"],
+      "upgrade_path": "business"
+    },
+    "business": {
+      "label": "Business AI Workstation",
+      "tiles_unlocked": ["study", "write", "research", "revise", "create", "ai_engine", "gimp", "krita", "workflows", "zoho", "crm_sync"],
+      "upgrade_path": "agency"
+    }
+  }
+}
