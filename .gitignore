@@ -15,3 +15,11 @@ DerivedData/
 
 # Temp
 /tmp/r3mac-engine
+# Swift test targets
+app-swift/tests/
+
+# Workspace docs (populated during plan execution)
+docs/
+
+# Xcode indexing
+.codesigning
