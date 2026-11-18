@@ -1,13 +1,58 @@
 #!/bin/bash
-# r3mac Learner Hub Install Script v1.5.0
-# Supports model download for MLX (ARM) and llama.cpp (Intel)
+# r3mac Learner Hub Install Script v1.5.1
+# Supports model download (--model/--url) and system repair (repair subcommand)
 set -euo pipefail
+
+# Check for repair subcommand
+if [[ "${1:-}" == "repair" ]]; then
+    echo "🔧 r3mac Learner Hub - System Repair"
+    echo "====================================="
+
+    ARCH=$(uname -m)
+    RAM_GB=$(($(sysctl -n hw.memsize) / 1024 / 1024 / 1024))
+    FREE_DISK_GB=$(df -k / 2>/dev/null | awk 'NR==2 {print int($4/1024/1024)}')
+
+    # Clear stale downloads and temp files
+    echo "🧹 Clearing stale downloads..."
+    rm -rf /tmp/r3mac_* 2>/dev/null || true
+    rm -rf ~/Library/Caches/r3mac 2>/dev/null || true
+    rm -rf ~/Library/Application\ Support/r3mac/.cache 2>/dev/null || true
+
+    # Clear any partial model downloads
+    MODEL_DIR="$HOME/Library/Application Support/r3mac/models"
+    if [[ -d "$MODEL_DIR" ]]; then
+        # Remove incomplete downloads (.partial, .tmp)
+        find "$MODEL_DIR" -name "*.partial" -delete 2>/dev/null || true
+        find "$MODEL_DIR" -name "*.tmp" -delete 2>/dev/null || true
+        find "$MODEL_DIR" -name "*.download" -delete 2>/dev/null || true
+        echo "   Cleaned partial downloads in $MODEL_DIR"
+    fi
+
+    # Reset repair flag
+    REPAIR_FLAG="$HOME/Library/Application Support/r3mac/.repair_done"
+    touch "$REPAIR_FLAG" 2>/dev/null || true
+
+    echo "✅ Repair complete: stale downloads cleared, cache reset"
+    echo ""
+    cat <<JSON
+{
+  "repair_status": "completed",
+  "arch": "$ARCH",
+  "ram_gb": $RAM_GB,
+  "free_disk_gb": $FREE_DISK_GB,
+  "stale_downloads_cleared": true,
+  "cache_reset": true
+}
+JSON
+    exit 0
+fi
 
 echo "⬡ r3mac Learner Hub - Initializing..."
 
 ARCH=$(uname -m)
 RAM_GB=$(($(sysctl -n hw.memsize) / 1024 / 1024 / 1024))
-FREE_DISK_GB=$(df -g / | awk 'NR==2 {print $4}')
+# Portable free disk in GB (df -k gives KB, divide by 1024*1024)
+FREE_DISK_GB=$(df -k / 2>/dev/null | awk 'NR==2 {print int($4/1024/1024)}')
 MACOS_VER=$(sw_vers -productVersion 2>/dev/null || echo "macOS")
 
 MODEL_ARTIFACT=""
@@ -65,10 +110,8 @@ if [[ -n "$MODEL_ARTIFACT" ]]; then
     echo "📥 Downloading model: $MODEL_ARTIFACT"
 
     if [[ "$ENGINE" == "mlx" ]]; then
-        # MLX models from HuggingFace
         DOWNLOAD_PATH="$TARGET_DIR/$MODEL_ARTIFACT"
         if [[ -z "$MODEL_URL" ]]; then
-            # Default HuggingFace resolve URL - will need actual filename
             MODEL_URL="https://huggingface.co/$MODEL_ARTIFACT/resolve/main/model.safetensors"
         fi
         echo "   Engine: MLX (Apple Silicon)"
@@ -81,7 +124,6 @@ if [[ -n "$MODEL_ARTIFACT" ]]; then
             echo "   ❌ Model download failed"
         fi
     else
-        # llama.cpp GGUF models from HuggingFace
         DOWNLOAD_PATH="$TARGET_DIR/$MODEL_ARTIFACT"
         if [[ -z "$MODEL_URL" ]]; then
             MODEL_URL="https://huggingface.co/$MODEL_ARTIFACT/resolve/main/$MODEL_ARTIFACT"

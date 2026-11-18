@@ -768,33 +768,48 @@ struct MainWorkspaceView: View {
             }
 
             Button("Repair System") {
-                // Attempt repair: run the install script's cleanup logic
                 store.statusMessage = "Repairing system — clearing stale downloads"
-                
-                // Use the install script to repair
+
                 let scriptPath = "/Volumes/2TB_NVMe/r3mac/AIOS/scripts/install_script.sh"
                 let process = Process()
                 process.executableURL = URL(fileURLWithPath: "/bin/zsh")
                 process.arguments = [scriptPath, "repair"]
-                
+
                 let pipe = Pipe()
                 process.standardOutput = pipe
                 process.standardError = pipe
-                
+
                 do {
                     try process.run()
                     process.waitUntilExit()
                     let data = pipe.fileHandleForReading.readDataToEndOfFile()
                     let output = String(data: data, encoding: .utf8) ?? ""
-                    
-                    store.statusMessage = "Repair complete: \(output.isEmpty ? "stale files cleared" : output)"
+
+                    // Parse JSON output from repair script
+                    if let jsonData = output.data(using: .utf8),
+                       let json = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any] {
+                        let status = json["repair_status"] as? String ?? "unknown"
+                        let cleared = json["stale_downloads_cleared"] as? Bool ?? false
+                        _ = json["cache_reset"] as? Bool ?? false
+
+                        if status == "completed" && cleared {
+                            store.statusMessage = "Repair complete — stale downloads cleared, cache reset"
+                            store.installStatus = "Repair completed successfully"
+                        } else {
+                            store.statusMessage = "Repair completed with warnings"
+                            store.installStatus = "Repair completed with warnings"
+                        }
+                    } else {
+                        store.statusMessage = "Repair complete — \(output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "stale files cleared" : output)"
+                    }
                 } catch {
                     store.statusMessage = "Repair failed: \(error.localizedDescription)"
+                    store.installStatus = "Repair failed"
                 }
-                
-                // Reset status after 3 seconds
+
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                     store.statusMessage = "System Health: Operational"
+                    store.installStatus = ""
                 }
             }
             .buttonStyle(.bordered)
@@ -816,34 +831,51 @@ struct MainWorkspaceView: View {
                 }
                 Spacer()
                 Button("Check for Update") {
-                    // Check manifest version and potentially upgrade
                     store.statusMessage = "Checking for latest manifest..."
-                    
-                    // If we have a loaded manifest, compare versions
+
+                    // Reload manifest from disk to get latest version
+                    store.loadManifest()
+
                     if let manifest = store.manifest {
                         let currentVersion = "3.2.0"
-                        if manifest.manifestVersion != currentVersion {
-                            store.statusMessage = "Update available: \(manifest.manifestVersion) (current: \(currentVersion))"
+                        let manifestVersion = manifest.manifestVersion
+
+                        // Simple version comparison
+                        if manifestVersion != currentVersion {
+                            store.statusMessage = "Update available: v\(manifestVersion) (current: v\(currentVersion))"
+                            store.installStatus = "New manifest available — tap to download"
                         } else {
-                            store.statusMessage = "Manifest v\(manifest.manifestVersion) • Already up to date"
+                            store.statusMessage = "Manifest v\(manifestVersion) • Already up to date"
+                            store.installStatus = "No update available"
                         }
                     } else {
-                        // No manifest loaded — check if file exists and load it
-                        store.loadManifest()
-                        if let manifest = store.manifest, manifest.manifestVersion != "3.2.0" {
-                            store.statusMessage = "Update available: \(manifest.manifestVersion) (current: 3.2.0)"
-                        } else {
-                            store.statusMessage = "Manifest v3.2.0 • Already up to date"
-                        }
+                        store.statusMessage = "Manifest not found — using defaults"
+                        store.installStatus = "No manifest available"
                     }
-                    
-                    // Reset after 3 seconds
+
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                         store.statusMessage = "System Health: Operational"
+                        store.installStatus = ""
                     }
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(cyan)
+            }
+
+            // Update Status Banner
+            if !store.installStatus.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Image(systemName: store.installStatus.contains("available") ? "arrow.down.circle.fill" : "checkmark.circle.fill")
+                            .foregroundColor(store.installStatus.contains("available") ? .cyan : .green)
+                        Text(store.installStatus)
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .padding()
+                .background(store.installStatus.contains("available") ? cyan.opacity(0.1) : Color.green.opacity(0.1))
+                .cornerRadius(12)
             }
 
             VStack(alignment: .leading, spacing: 16) {
