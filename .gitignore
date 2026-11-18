@@ -15,6 +15,11 @@ DerivedData/
 
 # Temp
 /tmp/r3mac-engine
+/app-swift/Sources/R3macLearnerHub/Resources/r3mac-engine-universal
+
+# Build artifacts
+learner-hub-build-brief.json
+
 # Swift test targets
 app-swift/tests/
 
