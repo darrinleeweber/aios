@@ -38,6 +38,12 @@ final class HubStore: ObservableObject {
         let unlockedApps: [String]
     }
 
+    // MARK: - Model Install State
+    @Published var isModelInstalled: Bool = false
+    @Published var isInstalling: Bool = false
+    @Published var installProgress: Double = 0.0
+    @Published var installStatus: String = ""
+
     // MARK: - Manifest Loading
 
     func loadManifest() {
@@ -210,6 +216,76 @@ final class HubStore: ObservableObject {
                 system: .init(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15, modelId: "mbp_13_2015")
             )
             statusMessage = "System Health: Operational"
+        }
+    }
+
+    // MARK: - Model Install
+
+    func runModelInstall() {
+        guard !report.engineArtifact.isEmpty else { return }
+
+        isInstalling = true
+        installProgress = 0.0
+        installStatus = "Preparing install..."
+
+        // Determine model download URL from artifact
+        let modelArtifact = report.engineArtifact
+        let modelUrl: String
+        if report.system.arch == "arm64" {
+            // MLX model from HuggingFace
+            modelUrl = "https://huggingface.co/\(modelArtifact)/resolve/main/model.safetensors"
+        } else {
+            // llama.cpp GGUF model from HuggingFace
+            modelUrl = "https://huggingface.co/\(modelArtifact)/resolve/main/\(modelArtifact)"
+        }
+
+        let scriptPath = "/Volumes/2TB_NVMe/r3mac/AIOS/scripts/install_script.sh"
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = [scriptPath, "--model", modelArtifact, "--url", modelUrl]
+
+        let pipe = Pipe()
+        process.standardOutput = pipe
+
+        // Simulate progress while download runs
+        var progressTimer: Timer?
+        progressTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+            if self.installProgress < 0.7 {
+                self.installProgress += 0.1
+            }
+        }
+
+        do {
+            try process.run()
+            process.waitUntilExit()
+            progressTimer?.invalidate()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            if let output = String(data: data, encoding: .utf8),
+               let jsonData = output.data(using: .utf8),
+               let json = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any] {
+                DispatchQueue.main.async {
+                    let downloadStatus = json["download_status"] as? String ?? "failed"
+                    let installed = json["installed"] as? Bool ?? false
+                    self.isInstalling = false
+                    self.installProgress = installed ? 1.0 : 0.0
+                    if installed {
+                        self.installStatus = "Model installed successfully"
+                        self.statusMessage = "Model installed: \(modelArtifact)"
+                        self.isModelInstalled = true
+                    } else {
+                        self.installStatus = "Install failed: \(downloadStatus)"
+                        self.statusMessage = self.installStatus
+                    }
+                }
+            }
+        } catch {
+            progressTimer?.invalidate()
+            DispatchQueue.main.async {
+                self.isInstalling = false
+                self.installProgress = 0.0
+                self.installStatus = "Install failed: \(error.localizedDescription)"
+                self.statusMessage = self.installStatus
+            }
         }
     }
 
@@ -565,12 +641,46 @@ struct MainWorkspaceView: View {
                         .foregroundColor(.secondary)
                 }
                 Spacer()
-                Button("Install \(store.report.recommendedModel)") {
-                    // Install action — placeholder for future engine download
+                if store.isModelInstalled {
+                    Button("Installed • \(store.report.recommendedModel)") {
+                        // Already installed
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
+                    .disabled(true)
+                } else if store.isInstalling {
+                    Button("Installing...") { }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.cyan)
+                    .disabled(true)
+                } else {
+                    Button("Install \(store.report.recommendedModel)") {
+                        store.runModelInstall()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.cyan)
+                    .disabled(store.report.engineArtifact.isEmpty)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(cyan)
-                .disabled(store.report.engineArtifact.isEmpty)
+            }
+
+            // Install Progress Section
+            if store.isInstalling || store.installProgress > 0 {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(store.installStatus.isEmpty ? "Installing..." : store.installStatus)
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Text("\(Int(store.installProgress * 100))%")
+                            .font(.subheadline.bold())
+                            .foregroundColor(.cyan)
+                    }
+                    ProgressView(value: store.installProgress)
+                        .tint(.cyan)
+                }
+                .padding()
+                .background(card)
+                .cornerRadius(12)
             }
 
             VStack(alignment: .leading, spacing: 16) {
