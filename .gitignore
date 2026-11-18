@@ -19,6 +19,7 @@ DerivedData/
 
 # Build artifacts
 learner-hub-build-brief.json
+*.dmg
 
 # UI spec artifacts
 *UI_SPEC*

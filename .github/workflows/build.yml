@@ -1,0 +1,86 @@
+name: Build r3mac Learner Hub
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  release:
+    types: [ created ]
+
+env:
+  SWIFT_VERSION: 6.2.3
+
+jobs:
+  build-and-test:
+    name: Build, Test & Verify
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Swift ${{ env.SWIFT_VERSION }}
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: ${{ env.SWIFT_VERSION }}
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+
+      - name: Verify Swift build
+        run: swift build
+        working-directory: ./app-swift
+
+      - name: Run Swift test suite
+        run: swift test
+        working-directory: ./app-swift
+
+      - name: Verify shell script syntax
+        run: bash -n scripts/install_script.sh
+
+      - name: Build Go engine
+        run: |
+          cd engine-go
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o /tmp/r3mac-engine-amd64 ./...
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o /tmp/r3mac-engine-arm64 ./...
+          lipo -create -output /tmp/r3mac-engine-universal /tmp/r3mac-engine-amd64 /tmp/r3mac-engine-arm64
+          lipo -info /tmp/r3mac-engine-universal
+
+      - name: Verify Go engine output
+        run: /tmp/r3mac-engine-amd64 check --manifest scripts/r3mac_manifest.json --ram 32 --disk 100 --tokens 40
+
+      - name: Build release bundle (.app + .dmg)
+        run: ./app-swift/scripts/build-release.sh
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+      - name: Upload release artifacts
+        if: github.event_name == 'release'
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ github.release.upload_url }}
+          asset_path: ./app-swift/.build/release/R3macLearnerHub-1.0.0-Universal.dmg
+          asset_name: R3macLearnerHub-1.0.0-Universal.dmg
+          asset_content_type: application/x-apple-diskimage
+
+      - name: Upload app bundle as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: R3macLearnerHub.app
+          path: ./app-swift/.build/release/R3macLearnerHub.app
+          retention-days: 7
+
+      - name: Upload disk image as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: R3macLearnerHub.dmg
+          path: ./app-swift/.build/release/R3macLearnerHub-1.0.0-Universal.dmg
+          retention-days: 7
