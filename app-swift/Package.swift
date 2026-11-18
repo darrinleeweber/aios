@@ -12,12 +12,17 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "R3macLearnerHub",
+            dependencies: ["R3macModels"],
             path: "Sources/R3macLearnerHub",
             resources: [.process("Resources")]
         ),
+        .target(
+            name: "R3macModels",
+            path: "Sources/R3macModels"
+        ),
         .testTarget(
             name: "R3macLearnerHubTests",
-            dependencies: [],
+            dependencies: ["R3macModels"],
             path: "tests",
             sources: ["R3macLearnerHubTests.swift"]
         )

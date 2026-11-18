@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import R3macModels
 
 @main
 struct R3macLearnerHubApp: App {
@@ -192,7 +193,7 @@ final class HubStore: ObservableObject {
                 adjustedValue: 2800,
                 modelId: "mbp_13_2015",
                 machineGrade: "B",
-                system: .init(arch: "x86_64", ramGB: 8, freeDiskGB: 40, totalDiskGB: 256, macOSVersion: "macOS 14.5", tokensSec: 9, modelId: "mbp_13_2015")
+                system: SystemMetrics(arch: "x86_64", ramGB: 8, freeDiskGB: 40, totalDiskGB: 256, macOSVersion: "macOS 14.5", tokensSec: 9, modelId: "mbp_13_2015")
             )
             statusMessage = "Health: Lite • Server AI Active"
         } else {
@@ -213,7 +214,7 @@ final class HubStore: ObservableObject {
                 adjustedValue: 3850,
                 modelId: "mbp_13_2015",
                 machineGrade: "A+",
-                system: .init(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15, modelId: "mbp_13_2015")
+                system: SystemMetrics(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15, modelId: "mbp_13_2015")
             )
             statusMessage = "System Health: Operational"
         }
