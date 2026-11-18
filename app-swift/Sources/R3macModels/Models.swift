@@ -138,6 +138,11 @@ public enum HubTab: String, CaseIterable, Identifiable {
     case update = "Update"
     case agency = "Agency"
     case billing = "Billing"
+    case study = "Study"
+    case write = "Write"
+    case research = "Research"
+    case revise = "Revise"
+    case create = "Create"
 
     public var id: String { rawValue }
 
@@ -150,6 +155,11 @@ public enum HubTab: String, CaseIterable, Identifiable {
         case .update: return "arrow.triangle.2.circlepath"
         case .agency: return "server.rack"
         case .billing: return "creditcard.fill"
+        case .study: return "book.fill"
+        case .write: return "square.and.pencil"
+        case .research: return "magnifyingglass"
+        case .revise: return "arrow.triangle.2.circlepath"
+        case .create: return "sparkles"
         }
     }
 }

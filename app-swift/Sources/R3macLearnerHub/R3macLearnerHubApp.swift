@@ -21,6 +21,7 @@ final class HubStore: ObservableObject {
     @Published var selectedTier: SubscriptionTier = .student
     @Published var isLiteMode: Bool = false
     var report: CheckReport = .defaultPass
+    @Published var draftText: String = ""
     @Published var statusMessage: String = "System Health: Operational"
     
     // Manifest-driven data (populated at launch from r3mac_manifest.json)
@@ -331,6 +332,16 @@ struct MainWorkspaceView: View {
                             agencyDashboard
                         case .billing:
                             billingDashboard
+                        case .study:
+                            studyDashboard
+                        case .write:
+                            writeDashboard
+                        case .research:
+                            researchDashboard
+                        case .revise:
+                            reviseDashboard
+                        case .create:
+                            createDashboard
                         }
                     }
                     .padding(26)
@@ -476,29 +487,41 @@ struct MainWorkspaceView: View {
                     let unlocked = LearnerAppTile.catalog.filter { store.selectedTier.unlockedAppIDs.contains($0.id) }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                         ForEach(unlocked) { item in
-                            VStack(spacing: 8) {
-                                if store.isLiteMode {
-                                    Text("Server AI")
-                                        .font(.caption2.bold())
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(amber.opacity(0.2))
-                                        .foregroundColor(amber)
-                                        .cornerRadius(4)
+                            Button {
+                                switch item.id {
+                                case "study": store.selectedTab = .study
+                                case "write": store.selectedTab = .write
+                                case "research": store.selectedTab = .research
+                                case "revise": store.selectedTab = .revise
+                                case "create": store.selectedTab = .create
+                                default: break
                                 }
-                                Image(systemName: item.symbol)
-                                    .font(.title2)
-                                    .foregroundColor(store.isLiteMode ? amber : cyan)
-                                Text(item.name).font(.headline)
-                                Text(store.selectedTier == .business ? item.businessSubtitle : item.subtitle)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
+                            } label: {
+                                VStack(spacing: 8) {
+                                    if store.isLiteMode {
+                                        Text("Server AI")
+                                            .font(.caption2.bold())
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(amber.opacity(0.2))
+                                            .foregroundColor(amber)
+                                            .cornerRadius(4)
+                                    }
+                                    Image(systemName: item.symbol)
+                                        .font(.title2)
+                                        .foregroundColor(store.isLiteMode ? amber : cyan)
+                                    Text(item.name).font(.headline)
+                                    Text(store.selectedTier == .business ? item.businessSubtitle : item.subtitle)
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(16)
+                                .background(card)
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.08), lineWidth: 1))
+                                .cornerRadius(12)
                             }
-                            .frame(maxWidth: .infinity)
-                            .padding(16)
-                            .background(card)
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.08), lineWidth: 1))
-                            .cornerRadius(12)
+                            .buttonStyle(.plain)
                         }
                     }
 
@@ -962,6 +985,327 @@ struct MainWorkspaceView: View {
             }
 
             Spacer()
+        }
+    }
+
+// MARK: - Study Tab
+
+    private var studyDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Study").font(.largeTitle.bold())
+                    Text("Flashcards & Notes")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+            }
+
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Flashcards").font(.headline)
+                        StudyCardView(question: "What is r3mac?", answer: "A learner hub for AI-assisted study tools.")
+                        StudyCardView(question: "What tiers are available?", answer: "Free, Student, Personal, Business, Agency.")
+                        Text("No flashcards yet. Add one below.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.top, 20)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(20)
+                    .background(card)
+                    .cornerRadius(12)
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("My Notes").font(.headline)
+                        TextEditor(text: $store.draftText)
+                            .font(.body)
+                            .frame(minHeight: 200)
+                            .padding(8)
+                            .background(Color(white: 0.05))
+                            .cornerRadius(8)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(20)
+                    .background(card)
+                    .cornerRadius(12)
+                }
+            }
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Write Tab
+
+    private var writeDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Write").font(.largeTitle.bold())
+                    Text("Drafting & editing with AI assistance")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+                Button("Enhance with AI") {
+                    store.runGoCheck(simulateLite: false)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(cyan)
+                .disabled(store.isLiteMode)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                TextEditor(text: $store.draftText)
+                    .font(.body)
+                    .frame(minHeight: 300)
+                    .padding(8)
+                    .background(Color(white: 0.05))
+                    .cornerRadius(8)
+
+                HStack {
+                    Text("\(store.draftText.count) words")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Text("Grade: \(store.report.machineGrade)")
+                        .font(.caption.bold())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(store.report.useServerAI ? amber.opacity(0.2) : Color.green.opacity(0.2))
+                        .foregroundColor(store.report.useServerAI ? amber : .green)
+                        .cornerRadius(6)
+                }
+            }
+            .padding()
+            .background(card)
+            .cornerRadius(12)
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Research Tab
+
+    private var researchDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Research").font(.largeTitle.bold())
+                    Text("Sources & Insights")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+            }
+
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Research Topics").font(.headline)
+                    ForEach(["Machine Learning", "SwiftUI Design", "ZAR Pricing Model", "AI Ethics"], id: \.self) { topic in
+                        HStack {
+                            Image(systemName: "document.fill")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Text(topic).font(.subheadline)
+                            Spacer()
+                            Text("Saved").font(.caption2).foregroundColor(.cyan)
+                        }
+                        .padding(8)
+                        .background(Color(white: 0.05))
+                        .cornerRadius(8)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(card)
+                .cornerRadius(12)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Insights").font(.headline)
+                    ForEach(["Machine learning models perform better with quality training data.", "SwiftUI declarative syntax improves development velocity.", "ZAR pricing varies significantly by machine grade."], id: \.self) { insight in
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "lightbulb.fill")
+                                .foregroundColor(amber)
+                                .font(.caption)
+                            Text(insight).font(.subheadline)
+                            Spacer()
+                        }
+                        .padding(8)
+                        .background(Color(white: 0.05))
+                        .cornerRadius(8)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(card)
+                .cornerRadius(12)
+            }
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Revise Tab
+
+    private var reviseDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Revise").font(.largeTitle.bold())
+                    Text("Improve & Feedback")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+            }
+
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Original").font(.headline)
+                    TextEditor(text: .constant("The quick brown fox jumps over the lazy dog."))
+                        .font(.body)
+                        .frame(height: 100)
+                        .padding(8)
+                        .background(Color(white: 0.05))
+                        .cornerRadius(8)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(card)
+                .cornerRadius(12)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Revised").font(.headline)
+                        Spacer()
+                        Text("Improved").font(.caption2.bold())
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.green.opacity(0.2))
+                            .foregroundColor(.green)
+                            .cornerRadius(4)
+                    }
+                    TextEditor(text: .constant("The swift brown fox leaps gracefully over the lazy dog."))
+                        .font(.body)
+                        .frame(height: 100)
+                        .padding(8)
+                        .background(Color(white: 0.05))
+                        .cornerRadius(8)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(card)
+                .cornerRadius(12)
+
+                HStack(spacing: 12) {
+                    Button("Accept Changes") { }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.green)
+                    Button("Reject") { }
+                        .buttonStyle(.bordered)
+                        .tint(.red)
+                    Button("Request Revision") { }
+                        .buttonStyle(.borderedProminent)
+                        .tint(cyan)
+                }
+            }
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Create Tab
+
+    private var createDashboard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Create").font(.largeTitle.bold())
+                    Text("Generate AI Content")
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+            }
+
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Content Type").font(.headline)
+                    Picker("Type", selection: .constant("Article")) {
+                        Text("Article").tag("Article")
+                        Text("Blog Post").tag("Blog Post")
+                        Text("Social Media").tag("Social Media")
+                        Text("Email").tag("Email")
+                    }
+                    .pickerStyle(.segmented)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(card)
+                .cornerRadius(12)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Prompt").font(.headline)
+                    TextField("What would you like to create?", text: .constant(""))
+                        .textFieldStyle(.plain)
+                        .padding(12)
+                        .background(Color(white: 0.05))
+                        .cornerRadius(8)
+                    Button("Generate Content") {
+                        store.runGoCheck(simulateLite: false)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(cyan)
+                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(card)
+                .cornerRadius(12)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Generated Content").font(.headline)
+                    Text("No content generated yet. Enter a prompt and click Generate Content.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(40)
+                    TextEditor(text: .constant(""))
+                        .font(.body)
+                        .frame(minHeight: 200)
+                        .padding(8)
+                        .background(Color(white: 0.05))
+                        .cornerRadius(8)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(card)
+                .cornerRadius(12)
+            }
+
+            Spacer()
+        }
+    }
+
+// MARK: - Study Card
+
+    private struct StudyCardView: View {
+        let question: String
+        let answer: String
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(question)
+                    .font(.subheadline.bold())
+                    .foregroundColor(.cyan)
+                Divider()
+                Text(answer)
+                    .font(.subheadline)
+                    .foregroundColor(.gray)
+            }
+            .padding(12)
+            .background(Color.white.opacity(0.05))
+            .cornerRadius(8)
         }
     }
 
