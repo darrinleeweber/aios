@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"runtime"
@@ -288,6 +289,55 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Printf(`{"model":"%s","grade":"%s","estimated_zar":%d}`+"\n", *modelKey, *grade, val)
+
+	case "server":
+		fs := flag.NewFlagSet("server", flag.ExitOnError)
+		manifestPath := fs.String("manifest", "../scripts/r3mac_manifest.json", "path to manifest")
+		port := fs.Int("port", 11434, "HTTP server port")
+		host := fs.String("host", "127.0.0.1", "HTTP server host")
+		_ = fs.Parse(os.Args[2:])
+
+		m, err := LoadManifest(*manifestPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error loading manifest: %v\n", err)
+			os.Exit(1)
+		}
+
+		http.HandleFunc("/check", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			sys := DetectSystem()
+			rep := EvaluateSystem(m, sys)
+			enc := json.NewEncoder(w)
+			enc.SetIndent("", "  ")
+			_ = enc.Encode(rep)
+		})
+
+		http.HandleFunc("/grade-value", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			modelKey := r.URL.Query().Get("model")
+			if modelKey == "" {
+				modelKey = "imac_27_2015"
+			}
+			grade := r.URL.Query().Get("grade")
+			if grade == "" {
+				grade = "A"
+			}
+			val, err := EstimateValueZAR(m, modelKey, grade)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			fmt.Fprintf(w, `{"model":"%s","grade":"%s","estimated_zar":%d}`, modelKey, grade, val)
+		})
+
+		addr := *host + ":" + strconv.Itoa(*port)
+		fmt.Printf("r3mac-engine server listening on http://%s\n", addr)
+		if err := http.ListenAndServe(addr, nil); err != nil {
+			fmt.Fprintf(os.Stderr, "error starting server: %v\n", err)
+			os.Exit(1)
+		}
 
 	default:
 		fmt.Fprintf(os.Stderr, "unknown subcommand: %s\n", os.Args[1])
