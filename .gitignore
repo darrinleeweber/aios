@@ -20,6 +20,12 @@ DerivedData/
 # Build artifacts
 learner-hub-build-brief.json
 
+# UI spec artifacts
+*UI_SPEC*
+*ui-spec*
+*r3mac-learner-hub-ui-spec*
+*WhatsApp Image*
+
 # Swift test targets
 app-swift/tests/
 
