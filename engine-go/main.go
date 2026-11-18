@@ -74,6 +74,7 @@ type SystemMetrics struct {
 	TotalDiskGB  int    `json:"total_disk_gb"`
 	MacOSVersion string `json:"macos_version"`
 	TokensSec    int    `json:"tokens_sec"`
+	ModelId      string `json:"model_id"`
 }
 
 type CheckReport struct {
@@ -88,6 +89,11 @@ type CheckReport struct {
 	ServerNode       string `json:"server_node"`
 	ServerEndpoint   string `json:"server_endpoint"`
 	ServerTokensSec  int    `json:"server_tokens_sec"`
+	BaseValue        int    `json:"base_value_zar"`
+	Multiplier       float64 `json:"multiplier"`
+	AdjustedValue    int    `json:"adjusted_value_zar"`
+	ModelId          string `json:"model_id"`
+	MachineGrade     string `json:"machine_grade"` // A+, A, B, C
 	System           SystemMetrics `json:"system"`
 }
 
@@ -135,6 +141,7 @@ func DetectSystem() SystemMetrics {
 		TotalDiskGB:  512,
 		MacOSVersion: macVer,
 		TokensSec:    tokens,
+		ModelId:      "mbp_13_2015",
 	}
 }
 
@@ -167,6 +174,13 @@ func EvaluateSystem(m *Manifest, sys SystemMetrics) CheckReport {
 		recTier = "student"
 	}
 
+	machineGrade := gradeToMachineGrade(grade)
+
+	zarBase, zarErr := EstimateValueZAR(m, sys.ModelId, machineGrade)
+	if zarErr != nil {
+		zarBase = 0
+	}
+
 	return CheckReport{
 		Grade:            grade,
 		TokensSec:        sys.TokensSec,
@@ -179,7 +193,33 @@ func EvaluateSystem(m *Manifest, sys SystemMetrics) CheckReport {
 		ServerNode:       m.AgencyNode.Hostname,
 		ServerEndpoint:   m.AgencyNode.Endpoint,
 		ServerTokensSec:  m.AgencyNode.ServerTokensSec,
+		BaseValue:        zarBase,
+		Multiplier:       float64(zarBase) / float64(baseValueFromModel(m, sys.ModelId)),
+		AdjustedValue:    zarBase,
+		ModelId:          sys.ModelId,
+		MachineGrade:     machineGrade,
 		System:           sys,
+	}
+}
+
+func baseValueFromModel(m *Manifest, modelKey string) int {
+	base, ok := m.GradingRules.BaseValuesZAR[modelKey]
+	if !ok {
+		return 10000 // fallback default
+	}
+	return base
+}
+
+func gradeToMachineGrade(grade string) string {
+	switch grade {
+	case "PASS":
+		return "A"
+	case "LITE":
+		return "B"
+	case "FAIL":
+		return "C"
+	default:
+		return "A"
 	}
 }
 

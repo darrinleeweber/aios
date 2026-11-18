@@ -1,5 +1,88 @@
 import Foundation
 
+// Swift mirror of engine-go/main.go's Manifest struct.
+// Kept in sync with schemas in engine-go/main.go and scripts/r3mac_manifest.json.
+struct Manifest: Codable {
+    let manifestVersion: String
+    let lastUpdated: String
+    let whatsappContact: String
+    let agencyNode: AgencyNode
+    let gradingRules: GradingRules
+    let models: [String: ModelSpec]
+    let apps: [AppSpec]
+    let tiers: [String: TierSpec]
+}
+
+struct AgencyNode: Codable {
+    let hostname: String
+    let endpoint: String
+    let serverTokensSec: Int
+}
+
+struct GradingRules: Codable {
+    let machineGrades: [String: MachineGrade]
+    let baseValuesZAR: [String: Int]
+}
+
+struct MachineGrade: Codable {
+    let label: String
+    let multiplier: Float
+    let criteria: String
+}
+
+struct ModelSpec: Codable {
+    let id: String
+    let displaySize: String
+    let quant: String
+    let minRAMGB: Int
+    let minFreeDiskGB: Int
+    let minTokensSec: Int
+    let recommendedTier: String
+    let offloadNode: String
+    let endpoint: String
+    let engineMap: [String: String]
+}
+
+struct AppSpec: Codable {
+    let id: String
+    let name: String
+    let subtitle: String
+    let businessSubtitle: String
+    let icon: String
+    let minTier: String
+}
+
+struct TierSpec: Codable {
+    let label: String
+    let badge: String
+    let priceLabel: String
+    let recommended: Bool
+    let description: String
+    let tilesUnlocked: [String]
+    let upgradePath: String
+}
+
+// Helper to look up a tier by its string key from the manifest.
+func tier(forKey key: String, from manifest: Manifest) -> SubscriptionTier? {
+    switch key {
+    case "student": return .student
+    case "personal": return .personal
+    case "business": return .business
+    case "agency": return .agency
+    default: return nil
+    }
+}
+
+// Helper to look up a machine grade by label.
+func machineGrade(forLabel label: String, from manifest: Manifest) -> MachineGrade? {
+    manifest.gradingRules.machineGrades[label]
+}
+
+// Helper to look up base ZAR value for a model key.
+func baseValueZAR(forModelKey key: String, from manifest: Manifest) -> Int {
+    manifest.gradingRules.baseValuesZAR[key] ?? 9350 // fallback to A+ base
+}
+
 enum HubTab: String, CaseIterable, Identifiable {
     case home = "Home"
     case check = "Check"
@@ -144,11 +227,11 @@ struct CheckReport: Codable {
         serverNode: "agency-r3mac.node",
         serverEndpoint: "http://192.168.1.101:11434",
         serverTokensSec: 28,
-        baseValue: 9350,
+        baseValue: 3500,
         multiplier: 1.0,
-        adjustedValue: 9350,
+        adjustedValue: 3500,
         modelId: "mbp_13_2015",
-        machineGrade: "A+",
+        machineGrade: "A",
         system: .init(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15, modelId: "mbp_13_2015")
     )
 }

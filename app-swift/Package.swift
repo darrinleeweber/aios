@@ -14,6 +14,12 @@ let package = Package(
             name: "R3macLearnerHub",
             path: "Sources/R3macLearnerHub",
             resources: [.process("Resources")]
+        ),
+        .testTarget(
+            name: "R3macLearnerHubTests",
+            dependencies: [],
+            path: "tests",
+            sources: ["R3macLearnerHubTests.swift"]
         )
     ]
 )

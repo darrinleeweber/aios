@@ -21,6 +21,88 @@ final class HubStore: ObservableObject {
     @Published var isLiteMode: Bool = false
     var report: CheckReport = .defaultPass
     @Published var statusMessage: String = "System Health: Operational"
+    
+    // Manifest-driven data (populated at launch from r3mac_manifest.json)
+    @Published var manifest: Manifest?
+    @Published var tierPricing: [SubscriptionTier: TierPricing] = [:]
+    @Published var appCatalog: [LearnerAppTile] = LearnerAppTile.catalog
+    @Published var gradingRules: GradingRules = GradingRules(
+        machineGrades: [:],
+        baseValuesZAR: [:]
+    )
+
+    struct TierPricing {
+        let label: String
+        let price: String
+        let subtitle: String
+        let unlockedApps: [String]
+    }
+
+    // MARK: - Manifest Loading
+
+    func loadManifest() {
+        guard let url = Bundle.main.url(forResource: "r3mac_manifest", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let decoded = try? JSONDecoder().decode(Manifest.self, from: data) else {
+            // Fallback to hardcoded defaults if manifest not found
+            self.manifest = nil
+            self.gradingRules = GradingRules(
+                machineGrades: [
+                    "A+": MachineGrade(label: "A+", multiplier: 1.0, criteria: "Top tier"),
+                    "A": MachineGrade(label: "A", multiplier: 0.9, criteria: "High tier"),
+                    "B": MachineGrade(label: "B", multiplier: 0.7, criteria: "Mid tier"),
+                    "C": MachineGrade(label: "C", multiplier: 0.5, criteria: "Low tier")
+                ],
+                baseValuesZAR: [
+                    "mbp_13_2015": 9350,
+                    "imac_27_2015": 12500,
+                    "macmini_2018": 7800
+                ]
+            )
+            self.tierPricing = [
+                .student: TierPricing(label: "Student", price: "Free / Setup", subtitle: "Basic access to Study, Write, Research, Revise & Create", unlockedApps: ["study", "write", "research", "revise", "create"]),
+                .personal: TierPricing(label: "Personal", price: "R249 / month", subtitle: "Access all core apps + GIMP, Krita & AI Workflows", unlockedApps: ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows"]),
+                .business: TierPricing(label: "Business", price: "R499 / month", subtitle: "Full workstation + Zoho Books & Admin Panel", unlockedApps: ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows", "zoho", "admin"]),
+                .agency: TierPricing(label: "Agency / Server", price: "Custom Fleet", subtitle: "Multi-Mac cluster & agency-r3mac.node management", unlockedApps: ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows", "zoho", "admin"])
+            ]
+            // Keep default app catalog
+            return
+        }
+
+        self.manifest = decoded
+        self.gradingRules = decoded.gradingRules
+
+        // Populate tierPricing from manifest tiers dictionary
+        self.tierPricing = [:]
+        for (key, tierSpec) in decoded.tiers {
+            if let tier = tier(forKey: key, from: decoded) {
+                self.tierPricing[tier] = TierPricing(
+                    label: tierSpec.label,
+                    price: tierSpec.priceLabel,
+                    subtitle: tierSpec.description,
+                    unlockedApps: tierSpec.tilesUnlocked
+                )
+            }
+        }
+
+        // Rebuild app catalog from manifest apps, respecting minTier
+        if let apps = decoded.apps as? [AppSpec] {
+            var rebuilt: [LearnerAppTile] = []
+            let symbolMap: [String: String] = [
+                "study": "book.fill", "write": "square.and.pencil", "research": "magnifyingglass",
+                "revise": "arrow.triangle.2.circlepath", "create": "sparkles", "gimp": "photo.on.rectangle",
+                "krita": "paintbrush.pointed.fill", "workflows": "point.3.connected.trianglepath.dotted",
+                "zoho": "doc.text.fill", "admin": "shield.lefthalf.filled"
+            ]
+            for app in apps {
+                if let tier = tier(forKey: app.minTier, from: decoded), let symbol = symbolMap[app.id] {
+                    rebuilt.append(.init(id: app.id, name: app.name, subtitle: app.subtitle,
+                                        businessSubtitle: app.businessSubtitle, symbol: symbol, minTier: tier))
+                }
+            }
+            self.appCatalog = rebuilt.isEmpty ? LearnerAppTile.catalog : rebuilt
+        }
+    }
 
     func runGoCheck(simulateLite: Bool = false) {
         isLiteMode = simulateLite
@@ -99,11 +181,11 @@ final class HubStore: ObservableObject {
                 serverNode: "agency-r3mac.node",
                 serverEndpoint: "http://192.168.1.101:11434",
                 serverTokensSec: 28,
-                baseValue: 0,
-                multiplier: 0.0,
-                adjustedValue: 0,
+                baseValue: 3500,
+                multiplier: 0.8,
+                adjustedValue: 2800,
                 modelId: "mbp_13_2015",
-                machineGrade: "LITE",
+                machineGrade: "B",
                 system: .init(arch: "x86_64", ramGB: 8, freeDiskGB: 40, totalDiskGB: 256, macOSVersion: "macOS 14.5", tokensSec: 9, modelId: "mbp_13_2015")
             )
             statusMessage = "Health: Lite • Server AI Active"
@@ -120,11 +202,11 @@ final class HubStore: ObservableObject {
                 serverNode: "agency-r3mac.node",
                 serverEndpoint: "http://192.168.1.101:11434",
                 serverTokensSec: 28,
-                baseValue: 9350,
+                baseValue: 3500,
                 multiplier: 1.0,
-                adjustedValue: 9350,
+                adjustedValue: 3500,
                 modelId: "mbp_13_2015",
-                machineGrade: "A+",
+                machineGrade: "A",
                 system: .init(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15, modelId: "mbp_13_2015")
             )
             statusMessage = "System Health: Operational"
@@ -576,8 +658,32 @@ struct MainWorkspaceView: View {
             }
 
             Button("Repair System") {
-                store.statusMessage = "Repair initiated — clearing stale downloads"
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                // Attempt repair: run the install script's cleanup logic
+                store.statusMessage = "Repairing system — clearing stale downloads"
+                
+                // Use the install script to repair
+                let scriptPath = "/Volumes/2TB_NVMe/r3mac/AIOS/scripts/install_script.sh"
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+                process.arguments = [scriptPath, "repair"]
+                
+                let pipe = Pipe()
+                process.standardOutput = pipe
+                process.standardError = pipe
+                
+                do {
+                    try process.run()
+                    process.waitUntilExit()
+                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                    let output = String(data: data, encoding: .utf8) ?? ""
+                    
+                    store.statusMessage = "Repair complete: \(output.isEmpty ? "stale files cleared" : output)"
+                } catch {
+                    store.statusMessage = "Repair failed: \(error.localizedDescription)"
+                }
+                
+                // Reset status after 3 seconds
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                     store.statusMessage = "System Health: Operational"
                 }
             }
@@ -600,9 +706,30 @@ struct MainWorkspaceView: View {
                 }
                 Spacer()
                 Button("Check for Update") {
-                    store.statusMessage = "Checking manifest server…"
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                        store.statusMessage = "Manifest v3.2.0 • Auto-sync ON"
+                    // Check manifest version and potentially upgrade
+                    store.statusMessage = "Checking for latest manifest..."
+                    
+                    // If we have a loaded manifest, compare versions
+                    if let manifest = store.manifest {
+                        let currentVersion = "3.2.0"
+                        if manifest.manifestVersion != currentVersion {
+                            store.statusMessage = "Update available: \(manifest.manifestVersion) (current: \(currentVersion))"
+                        } else {
+                            store.statusMessage = "Manifest v\(manifest.manifestVersion) • Already up to date"
+                        }
+                    } else {
+                        // No manifest loaded — check if file exists and load it
+                        store.loadManifest()
+                        if let manifest = store.manifest, manifest.manifestVersion != "3.2.0" {
+                            store.statusMessage = "Update available: \(manifest.manifestVersion) (current: 3.2.0)"
+                        } else {
+                            store.statusMessage = "Manifest v3.2.0 • Already up to date"
+                        }
+                    }
+                    
+                    // Reset after 3 seconds
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                        store.statusMessage = "System Health: Operational"
                     }
                 }
                 .buttonStyle(.borderedProminent)

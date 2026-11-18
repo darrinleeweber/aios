@@ -372,7 +372,31 @@
       <section id="view-billing" class="view">
         <h1>Plans &amp; Upgrades</h1>
         <p class="sub" style="margin-bottom:16px;">Unlock Personal, Business, or Agency tiers directly via WhatsApp (+27 62 046 0983).</p>
-        <div id="billingCards" class="apps-grid" style="grid-template-columns:repeat(4,1fr);"></div>
+        <div id="billingCards" class="apps-grid" style="grid-template-columns:repeat(4,1fr);margin-top:20px;"></div>
+        <div class="billing-zar" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+            <div>
+              <div style="font-size:12px;color:var(--muted);">Model</div>
+              <div id="billingValueModel" style="font-weight:600;">mbp_13_2015</div>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--muted);">Grade</div>
+              <div id="billingValueGrade" style="font-weight:600;">A+</div>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--muted);">Multiplier</div>
+              <div id="billingValueMultiplier" style="font-weight:600;color:var(--cyan);">1.0×</div>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--muted);">Base Value</div>
+              <div id="billingValueBase" style="font-weight:600;color:var(--amber);">R9350</div>
+            </div>
+          </div>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+            <div style="font-size:14px;font-weight:600;">Adjusted Value (ZAR)</div>
+            <div id="billingValueAdjusted" style="font-size:20px;font-weight:700;color:var(--green);">R9350</div>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -426,6 +450,41 @@
         unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin']
       }
     };
+
+    // ZAR pricing from grade-value subcommand
+    const modelKey = 'mbp_13_2015'; // current model
+    const grade = 'A+'; // current grade
+
+    // Base values from manifest grading rules (v3.2.0)
+    const baseValuesZAR = {
+      'mbp_13_2015': 9350, // A+ grade base
+      'imac_27_2015': 12500,
+      'macmini_2018': 7800
+    };
+
+    // Grade multipliers from manifest
+    const gradeMultipliers = {
+      'A+': 1.0,
+      'A': 0.9,
+      'B': 0.7,
+      'C': 0.5
+    };
+
+    function calculateAdjustedValue(modelKey, grade) {
+      const base = baseValuesZAR[modelKey] || 9350;
+      const multiplier = gradeMultipliers[grade] || 1.0;
+      return Math.round(base * multiplier);
+    }
+
+    function renderBillingZAR() {
+      const adjusted = calculateAdjustedValue(modelKey, grade);
+      const multiplierStr = (gradeMultipliers[grade] || 1.0).toFixed(1) + '×';
+      document.getElementById('billingValueModel').textContent = modelKey;
+      document.getElementById('billingValueGrade').textContent = grade;
+      document.getElementById('billingValueMultiplier').textContent = multiplierStr;
+      document.getElementById('billingValueBase').textContent = 'R' + baseValuesZAR[modelKey] || 'R9350';
+      document.getElementById('billingValueAdjusted').textContent = 'R' + adjusted;
+    }
 
     let currentTier = 'student';
     let isLite = false;
@@ -541,6 +600,7 @@
       document.getElementById('footerTok').textContent = isLite ? 'Server: 28 tokens/sec' : 'Local: 15 tokens/sec';
       document.getElementById('footerRam').textContent = isLite ? 'RAM: 8GB' : 'RAM: 16GB';
       document.getElementById('footerDisk').textContent = isLite ? 'Storage: 40GB free' : 'Storage: 120/512GB';
+      renderBillingZAR();
     }
 
     render();
