@@ -228,10 +228,10 @@ struct CheckReport: Codable {
         serverEndpoint: "http://192.168.1.101:11434",
         serverTokensSec: 28,
         baseValue: 3500,
-        multiplier: 1.0,
-        adjustedValue: 3500,
+        multiplier: 1.1,
+        adjustedValue: 3850,
         modelId: "mbp_13_2015",
-        machineGrade: "A",
+        machineGrade: "A+",
         system: .init(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15, modelId: "mbp_13_2015")
     )
 }

@@ -213,13 +213,13 @@ func baseValueFromModel(m *Manifest, modelKey string) int {
 func gradeToMachineGrade(grade string) string {
 	switch grade {
 	case "PASS":
-		return "A"
+		return "A+"
 	case "LITE":
 		return "B"
 	case "FAIL":
 		return "C"
 	default:
-		return "A"
+		return "A+"
 	}
 }
 
