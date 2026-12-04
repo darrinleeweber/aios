@@ -33,12 +33,16 @@ app-swift/tests/
 # Go build artifacts and coverage
 coverage.out
 coverage.html
+engine-go/coverage/
 *.test
 r3mac-engine
 learner-hub-engine
 
 # Node.js dependencies
 node_modules/
+
+# Node.js coverage
+services/control-plane-api/coverage/
 
 # Backup files
 *.bak

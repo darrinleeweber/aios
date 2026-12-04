@@ -182,6 +182,8 @@ struct MainWorkspaceView: View {
                     HStack(spacing: 10) {
                         Image(systemName: tab.systemImage)
                         Text(tab.rawValue)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         Spacer()
                     }
                     .padding(.horizontal, 12)
