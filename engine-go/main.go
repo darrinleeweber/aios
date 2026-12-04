@@ -140,11 +140,11 @@ func DetectSystem() SystemMetrics {
 	return SystemMetrics{
 		Arch:         arch,
 		RAMGB:        ramGB,
-		FreeDiskGB:   120,
-		TotalDiskGB:  512,
+		FreeDiskGB:   getFreeDiskGB(),
+		TotalDiskGB:  getTotalDiskGB(),
 		MacOSVersion: macVer,
 		TokensSec:    tokens,
-		ModelId:      "mbp_13_2015",
+		ModelId:      getModelId(),
 	}
 }
 
