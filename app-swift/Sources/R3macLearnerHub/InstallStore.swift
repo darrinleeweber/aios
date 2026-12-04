@@ -27,8 +27,12 @@ final class InstallStore: ObservableObject {
 
         // Simulate progress while download runs
         progressTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            guard let self = self, self.installProgress < 0.7 else { return }
-            self.installProgress += 0.1
+            guard let self = self else { return }
+            MainActor.assumeIsolated {
+                if self.installProgress < 0.7 {
+                    self.installProgress += 0.1
+                }
+            }
         }
 
         do {

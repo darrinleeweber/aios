@@ -572,7 +572,3 @@ func generateInsights(input string) []map[string]interface{} {
 
 	return insights
 }
-
-func strPtr(s string) *string {
-	return &s
-}

@@ -52,3 +52,9 @@ docs/
 
 # Xcode indexing
 .codesigning
+
+# OpenCode agent artifacts
+.opencode/agents/
+
+# Working documents
+CONVERSATION_CHECKPOINT.md

@@ -296,27 +296,6 @@ func TestGetModelId_ValidFormat(t *testing.T) {
 	}
 }
 
-func TestStrPtr_ReturnsPointerToString(t *testing.T) {
-	s := "test string"
-	ptr := strPtr(s)
-	if ptr == nil {
-		t.Fatal("strPtr returned nil")
-	}
-	if *ptr != s {
-		t.Fatalf("strPtr returned pointer to wrong value: got %q, want %q", *ptr, s)
-	}
-}
-
-func TestStrPtr_EmptyString(t *testing.T) {
-	ptr := strPtr("")
-	if ptr == nil {
-		t.Fatal("strPtr returned nil for empty string")
-	}
-	if *ptr != "" {
-		t.Fatalf("strPtr returned wrong value for empty string: %q", *ptr)
-	}
-}
-
 func TestDiskHelpers_RealisticValues(t *testing.T) {
 	freeGB := getFreeDiskGB()
 	totalGB := getTotalDiskGB()
@@ -2646,5 +2625,58 @@ func TestDiskHelpers_ErrorFallbacks(t *testing.T) {
 	ResetDiskRunner()
 	if got := getFreeDiskGB(); got <= 0 || got > 10000 {
 		t.Errorf("getFreeDiskGB after reset: unreasonable value %d", got)
+	}
+}
+
+// Test SetDiskRunner injects a mock and ResetDiskRunner restores default
+func TestSetDiskRunner_InjectsMock(t *testing.T) {
+	origRunner := runDiskCmd
+	defer func() { runDiskCmd = origRunner }()
+
+	// Inject a mock via SetDiskRunner
+	SetDiskRunner(func(cmd string, args ...string) ([]byte, error) {
+		return []byte("Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/disk1 2000000000 1000000000 1000000000 50% /\n"), nil
+	})
+	if got := getFreeDiskGBImpl(); got != 953 {
+		t.Errorf("SetDiskRunner mock: expected 953 GB free, got %d", got)
+	}
+	if got := getTotalDiskGBImpl(); got != 1907 {
+		t.Errorf("SetDiskRunner mock: expected 1907 GB total, got %d", got)
+	}
+
+	// ResetDiskRunner should restore default behavior
+	ResetDiskRunner()
+	if got := getFreeDiskGB(); got <= 0 || got > 10000 {
+		t.Errorf("ResetDiskRunner: expected reasonable free disk, got %d", got)
+	}
+}
+
+// Test GenerateQuizQuestions with empty input produces generic questions
+func TestGenerateQuizQuestions_EmptyInput(t *testing.T) {
+	questions := generateQuizQuestions("", 3)
+	if len(questions) != 3 {
+		t.Errorf("Expected 3 generic questions for empty input, got %d", len(questions))
+	}
+	if questions[0]["question"] == "" {
+		t.Error("Generic question should not be empty")
+	}
+	// Answer uses raw input, so empty input means empty answer
+	if questions[0]["answer"] != "" {
+		t.Errorf("Generic answer for empty input should be empty, got %q", questions[0]["answer"])
+	}
+}
+
+// Test GenerateQuizQuestions with numQuestions=0 produces fallback question
+func TestGenerateQuizQuestions_ZeroQuestions(t *testing.T) {
+	input := "Title: Test\nContent: Some content\n---\n"
+	questions := generateQuizQuestions(input, 0)
+	if len(questions) != 1 {
+		t.Errorf("Expected 1 fallback question for numQuestions=0, got %d", len(questions))
+	}
+	if questions[0]["question"] == "" {
+		t.Error("Fallback question should not be empty")
+	}
+	if questions[0]["answer"] == "" {
+		t.Error("Fallback answer should not be empty")
 	}
 }
