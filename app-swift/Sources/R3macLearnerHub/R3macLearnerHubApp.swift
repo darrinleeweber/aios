@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 import R3macModels
 
 @main
@@ -16,279 +17,56 @@ struct R3macLearnerHubApp: App {
     }
 }
 
+@MainActor
 final class HubStore: ObservableObject {
+    // --- navigation & global UI -------------------------------------------------
     @Published var selectedTab: HubTab = .home
     @Published var selectedTier: SubscriptionTier = .student
     @Published var isLiteMode: Bool = false
-    var report: CheckReport = .defaultPass
     @Published var draftText: String = ""
     @Published var statusMessage: String = "System Health: Operational"
-    
-    // Manifest-driven data (populated at launch from r3mac_manifest.json)
-    @Published var manifest: Manifest?
-    @Published var tierPricing: [SubscriptionTier: TierPricing] = [:]
-    @Published var appCatalog: [LearnerAppTile] = LearnerAppTile.catalog
-    @Published var gradingRules: GradingRules = GradingRules(
-        machineGrades: [:],
-        baseValuesZAR: [:]
-    )
 
-    struct TierPricing {
-        let label: String
-        let price: String
-        let subtitle: String
-        let unlockedApps: [String]
+    // --- injected domain stores -----------------------------------------------
+    @Published private(set) var manifestStore = ManifestStore()
+    @Published private(set) var checkStore = CheckStore()
+    @Published private(set) var installStore = InstallStore()
+
+    // MARK: Helpers ------------------------------------------------------------
+    var manifest: Manifest?               { manifestStore.manifest }
+    var gradingRules: GradingRules        { manifestStore.gradingRules }
+    var tierPricing: [SubscriptionTier: ManifestStore.TierPricing] { manifestStore.tierPricing }
+    var appCatalog: [LearnerAppTile]      { manifestStore.appCatalog }
+
+    var report: CheckReport               { checkStore.report }
+    var installProgress: Double           { installStore.installProgress }
+    var isModelInstalled: Bool            { installStore.isModelInstalled }
+    var isInstalling: Bool                { installStore.isInstalling }
+    var installStatus: String {
+        get { installStore.installStatus }
+        set { installStore.installStatus = newValue }
     }
 
-    // MARK: - Model Install State
-    @Published var isModelInstalled: Bool = false
-    @Published var isInstalling: Bool = false
-    @Published var installProgress: Double = 0.0
-    @Published var installStatus: String = ""
-
-    // MARK: - Manifest Loading
-
-    func loadManifest() {
-        guard let url = Bundle.main.url(forResource: "r3mac_manifest", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let decoded = try? JSONDecoder().decode(Manifest.self, from: data) else {
-            // Fallback to hardcoded defaults if manifest not found
-            self.manifest = nil
-            self.gradingRules = GradingRules(
-                machineGrades: [
-                    "A+": MachineGrade(label: "A+", multiplier: 1.0, criteria: "Top tier"),
-                    "A": MachineGrade(label: "A", multiplier: 0.9, criteria: "High tier"),
-                    "B": MachineGrade(label: "B", multiplier: 0.7, criteria: "Mid tier"),
-                    "C": MachineGrade(label: "C", multiplier: 0.5, criteria: "Low tier")
-                ],
-                baseValuesZAR: [
-                    "mbp_13_2015": 9350,
-                    "imac_27_2015": 12500,
-                    "macmini_2018": 7800
-                ]
-            )
-            self.tierPricing = [
-                .student: TierPricing(label: "Student", price: "Free / Setup", subtitle: "Basic access to Study, Write, Research, Revise & Create", unlockedApps: ["study", "write", "research", "revise", "create"]),
-                .personal: TierPricing(label: "Personal", price: "R249 / month", subtitle: "Access all core apps + GIMP, Krita & AI Workflows", unlockedApps: ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows"]),
-                .business: TierPricing(label: "Business", price: "R499 / month", subtitle: "Full workstation + Zoho Books & Admin Panel", unlockedApps: ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows", "zoho", "admin"]),
-                .agency: TierPricing(label: "Agency / Server", price: "Custom Fleet", subtitle: "Multi-Mac cluster & agency-r3mac.node management", unlockedApps: ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows", "zoho", "admin"])
-            ]
-            // Keep default app catalog
-            return
-        }
-
-        self.manifest = decoded
-        self.gradingRules = decoded.gradingRules
-
-        // Populate tierPricing from manifest tiers dictionary
-        self.tierPricing = [:]
-        for (key, tierSpec) in decoded.tiers {
-            if let tier = tier(forKey: key, from: decoded) {
-                self.tierPricing[tier] = TierPricing(
-                    label: tierSpec.label,
-                    price: tierSpec.priceLabel,
-                    subtitle: tierSpec.description,
-                    unlockedApps: tierSpec.tilesUnlocked
-                )
-            }
-        }
-
-        // Rebuild app catalog from manifest apps, respecting minTier
-        if let apps = decoded.apps as? [AppSpec] {
-            var rebuilt: [LearnerAppTile] = []
-            let symbolMap: [String: String] = [
-                "study": "book.fill", "write": "square.and.pencil", "research": "magnifyingglass",
-                "revise": "arrow.triangle.2.circlepath", "create": "sparkles", "gimp": "photo.on.rectangle",
-                "krita": "paintbrush.pointed.fill", "workflows": "point.3.connected.trianglepath.dotted",
-                "zoho": "doc.text.fill", "admin": "shield.lefthalf.filled"
-            ]
-            for app in apps {
-                if let tier = tier(forKey: app.minTier, from: decoded), let symbol = symbolMap[app.id] {
-                    rebuilt.append(.init(id: app.id, name: app.name, subtitle: app.subtitle,
-                                        businessSubtitle: app.businessSubtitle, symbol: symbol, minTier: tier))
-                }
-            }
-            self.appCatalog = rebuilt.isEmpty ? LearnerAppTile.catalog : rebuilt
-        }
-    }
-
+    // MARK: Public API ---------------------------------------------------------
+    func loadManifest()        { manifestStore.loadManifest() }
     func runGoCheck(simulateLite: Bool = false) {
-        isLiteMode = simulateLite
-
-        // Locate the prebuilt r3mac-engine binary.
-        // Order: app bundle Resources → relative fallback → /tmp (dev).
-        var engineURL: URL?
-        if let bundleURL = Bundle.main.resourceURL?
-            .appendingPathComponent("r3mac-engine"),
-            FileManager.default.fileExists(atPath: bundleURL.path) {
-            engineURL = bundleURL
-        } else if let cwd = FileManager.default.currentDirectoryPath.components(separatedBy: "/app-swift").first {
-            let relative = URL(fileURLWithPath: cwd)
-                .appendingPathComponent("engine-go/r3mac-engine")
-            if FileManager.default.fileExists(atPath: relative.path) {
-                engineURL = relative
-            }
-        }
-        if engineURL == nil, FileManager.default.fileExists(atPath: "/tmp/r3mac-engine") {
-            engineURL = URL(fileURLWithPath: "/tmp/r3mac-engine")
-        }
-
-        guard let engineURL else {
-            // No binary available — fall back to simulated results
-            setFallbackReport(simulateLite: simulateLite)
-            return
-        }
-
-        let process = Process()
-        process.executableURL = engineURL
-        var args = ["check", "--manifest", "../scripts/r3mac_manifest.json"]
-        if simulateLite {
-            args += ["--ram", "8", "--disk", "40", "--tokens", "9"]
-        }
-        process.arguments = args
-        process.currentDirectoryURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .deletingLastPathComponent()
-            .appendingPathComponent("engine-go")
-
-        let pipe = Pipe()
-        process.standardOutput = pipe
-
-        do {
-            try process.run()
-            process.waitUntilExit()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            if let decoded = try? JSONDecoder().decode(CheckReport.self, from: data) {
-                DispatchQueue.main.async {
-                    self.objectWillChange.send()
-                    self.report = decoded
-                    self.isLiteMode = decoded.useServerAI
-                    self.statusMessage = decoded.useServerAI
-                        ? "Health: Lite • Server AI Active"
-                        : "System Health: Operational"
-                }
-                return
-            }
-        } catch {
-            // Fall through to simulated fallback
-        }
-
-        setFallbackReport(simulateLite: simulateLite)
+        checkStore.runGoCheck(simulateLite: simulateLite)
     }
-
-    private func setFallbackReport(simulateLite: Bool) {
-        if simulateLite {
-            report = CheckReport(
-                grade: "LITE",
-                tokensSec: 9,
-                recommendedTier: "student",
-                recommendedModel: "llama3.2:3b",
-                modelSize: "2.0GB",
-                quant: "Offloaded to agency-r3mac.node",
-                engineArtifact: "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
-                useServerAI: true,
-                serverNode: "agency-r3mac.node",
-                serverEndpoint: "http://192.168.1.101:11434",
-                serverTokensSec: 28,
-                baseValue: 3500,
-                multiplier: 0.8,
-                adjustedValue: 2800,
-                modelId: "mbp_13_2015",
-                machineGrade: "B",
-                system: SystemMetrics(arch: "x86_64", ramGB: 8, freeDiskGB: 40, totalDiskGB: 256, macOSVersion: "macOS 14.5", tokensSec: 9, modelId: "mbp_13_2015")
-            )
-            statusMessage = "Health: Lite • Server AI Active"
-        } else {
-            report = CheckReport(
-                grade: "PASS",
-                tokensSec: 15,
-                recommendedTier: "student",
-                recommendedModel: "llama3.1:8b",
-                modelSize: "4.9GB",
-                quant: "Q4_K_M Quant Compatible",
-                engineArtifact: "mlx-community/Meta-Llama-3.1-8B-Instruct-4bit",
-                useServerAI: false,
-                serverNode: "agency-r3mac.node",
-                serverEndpoint: "http://192.168.1.101:11434",
-                serverTokensSec: 28,
-                baseValue: 3500,
-                multiplier: 1.1,
-                adjustedValue: 3850,
-                modelId: "mbp_13_2015",
-                machineGrade: "A+",
-                system: SystemMetrics(arch: "arm64", ramGB: 16, freeDiskGB: 120, totalDiskGB: 512, macOSVersion: "macOS 14.5 Sonoma", tokensSec: 15, modelId: "mbp_13_2015")
-            )
-            statusMessage = "System Health: Operational"
-        }
-    }
-
-    // MARK: - Model Install
-
     func runModelInstall() {
-        guard !report.engineArtifact.isEmpty else { return }
+        let artifact = report.engineArtifact
+        guard !artifact.isEmpty else { return }
 
-        isInstalling = true
-        installProgress = 0.0
-        installStatus = "Preparing install..."
-
-        // Determine model download URL from artifact
-        let modelArtifact = report.engineArtifact
-        let modelUrl: String
-        if report.system.arch == "arm64" {
-            // MLX model from HuggingFace
-            modelUrl = "https://huggingface.co/\(modelArtifact)/resolve/main/model.safetensors"
-        } else {
-            // llama.cpp GGUF model from HuggingFace
-            modelUrl = "https://huggingface.co/\(modelArtifact)/resolve/main/\(modelArtifact)"
-        }
-
-        let scriptPath = "/Volumes/2TB_NVMe/r3mac/AIOS/scripts/install_script.sh"
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        process.arguments = [scriptPath, "--model", modelArtifact, "--url", modelUrl]
-
-        let pipe = Pipe()
-        process.standardOutput = pipe
-
-        // Simulate progress while download runs
-        var progressTimer: Timer?
-        progressTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
-            if self.installProgress < 0.7 {
-                self.installProgress += 0.1
+        // Determine model URL
+        let modelUrl: String = {
+            switch report.system.arch {
+            case "arm64": return "https://huggingface.co/\(artifact)/resolve/main/model.safetensors"
+            default: return "https://huggingface.co/\(artifact)/resolve/main/\(artifact)"
             }
-        }
+        }()
 
-        do {
-            try process.run()
-            process.waitUntilExit()
-            progressTimer?.invalidate()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            if let output = String(data: data, encoding: .utf8),
-               let jsonData = output.data(using: .utf8),
-               let json = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any] {
-                DispatchQueue.main.async {
-                    let downloadStatus = json["download_status"] as? String ?? "failed"
-                    let installed = json["installed"] as? Bool ?? false
-                    self.isInstalling = false
-                    self.installProgress = installed ? 1.0 : 0.0
-                    if installed {
-                        self.installStatus = "Model installed successfully"
-                        self.statusMessage = "Model installed: \(modelArtifact)"
-                        self.isModelInstalled = true
-                    } else {
-                        self.installStatus = "Install failed: \(downloadStatus)"
-                        self.statusMessage = self.installStatus
-                    }
-                }
-            }
-        } catch {
-            progressTimer?.invalidate()
-            DispatchQueue.main.async {
-                self.isInstalling = false
-                self.installProgress = 0.0
-                self.installStatus = "Install failed: \(error.localizedDescription)"
-                self.statusMessage = self.installStatus
-            }
-        }
+        installStore.runModelInstall(
+            modelArtifact: artifact,
+            modelUrl: modelUrl
+        )
     }
 
     func openWhatsApp(tag: String) {
@@ -371,22 +149,6 @@ struct MainWorkspaceView: View {
                     .clipShape(Capsule())
             }
             Spacer()
-            HStack(spacing: 6) {
-                ForEach(HubTab.allCases) { tab in
-                    Button(tab.rawValue) {
-                        store.selectedTab = tab
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(store.selectedTab == tab ? cyan : Color.clear)
-                    .foregroundColor(store.selectedTab == tab ? .black : .secondary)
-                    .cornerRadius(6)
-                }
-            }
-            .padding(4)
-            .background(card)
-            .cornerRadius(8)
             Spacer()
             HStack(spacing: 6) {
                 Circle()

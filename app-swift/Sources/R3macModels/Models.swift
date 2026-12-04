@@ -351,3 +351,263 @@ public struct SystemMetrics: Codable {
         self.modelId = modelId
     }
 }
+
+// MARK: - Entitlement & ServerAI (Control Plane Integration)
+
+public struct Entitlement: Codable {
+    public let enabled: Bool
+    public let queuePriority: Int
+    public let monthlyTokenLimit: Int
+    public let priceLabels: [String: String]
+
+    public init(enabled: Bool, queuePriority: Int, monthlyTokenLimit: Int, priceLabels: [String: String]) {
+        self.enabled = enabled
+        self.queuePriority = queuePriority
+        self.monthlyTokenLimit = monthlyTokenLimit
+        self.priceLabels = priceLabels
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case enabled
+        case queuePriority = "queue_priority"
+        case monthlyTokenLimit = "monthly_token_limit"
+        case priceLabels = "price_labels"
+    }
+}
+
+public struct ServerAI: Codable {
+    public let enabled: Bool
+    public let endpoint: String
+    public let modelId: String
+
+    public init(enabled: Bool, endpoint: String, modelId: String) {
+        self.enabled = enabled
+        self.endpoint = endpoint
+        self.modelId = modelId
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case enabled
+        case endpoint
+        case modelId = "model_id"
+    }
+}
+
+// MARK: - Study Models (StudyStore)
+
+/// Type of study session activity.
+public enum SessionType: String, Codable, CaseIterable {
+    case flashcard = "flashcard"
+    case note = "note"
+    case lesson = "lesson"
+}
+
+/// A flashcard with SM-2 spaced repetition scheduling.
+public struct Flashcard: Codable, Equatable {
+    public let id: UUID
+    public var question: String
+    public var answer: String
+    public var tags: [String]
+    public var folderId: UUID?
+    public var interval: Int
+    public var repetitions: Int
+    public var easeFactor: Double
+    public var dueDate: Date
+    public var lastReviewed: Date?
+
+    public init(id: UUID = UUID(), question: String, answer: String, tags: [String] = [], folderId: UUID? = nil,
+                easeFactor: Double = 2.5, interval: Int = 0, repetitions: Int = 0,
+                dueDate: Date = Date(), lastReviewed: Date? = nil) {
+        self.id = id
+        self.question = question
+        self.answer = answer
+        self.tags = tags
+        self.folderId = folderId
+        self.easeFactor = easeFactor
+        self.interval = interval
+        self.repetitions = repetitions
+        self.dueDate = dueDate
+        self.lastReviewed = lastReviewed
+    }
+
+    /// Whether this card is due for review.
+    public var isDue: Bool {
+        dueDate <= Date()
+    }
+
+    /// Apply SM-2 review with quality 0-5.
+    public mutating func review(quality: Int) {
+        lastReviewed = Date()
+        if quality >= 3 {
+            repetitions += 1
+            if repetitions == 1 {
+                interval = 1
+            } else if repetitions == 2 {
+                interval = 6
+            } else {
+                interval = Int(Double(interval) * easeFactor)
+            }
+        } else {
+            repetitions = 0
+            interval = 1
+        }
+        if easeFactor < 1.3 { easeFactor = 1.3 }
+        let qDiff = Double(5 - quality)
+        easeFactor += (0.1 - qDiff * (0.08 + qDiff * 0.02))
+        if easeFactor < 1.3 { easeFactor = 1.3 }
+        dueDate = Calendar.current.date(byAdding: .day, value: interval, to: Date()) ?? Date()
+    }
+}
+
+/// A study note with bidirectional linking.
+public struct StudyNote: Codable, Equatable {
+    public let id: UUID
+    public var title: String
+    public var content: String
+    public var tags: [String]
+    public var folderId: UUID?
+    public var linkedNoteIds: [UUID]
+
+    public init(id: UUID = UUID(), title: String, content: String = "", tags: [String] = [],
+                folderId: UUID? = nil, linkedNoteIds: [UUID] = []) {
+        self.id = id
+        self.title = title
+        self.content = content
+        self.tags = tags
+        self.folderId = folderId
+        self.linkedNoteIds = linkedNoteIds
+    }
+}
+
+/// A topic within a lesson module.
+public struct StudyTopic: Codable, Equatable, Identifiable {
+    public let id: UUID
+    public var title: String
+    public var isCompleted: Bool
+
+    public init(id: UUID = UUID(), title: String, isCompleted: Bool = false) {
+        self.id = id
+        self.title = title
+        self.isCompleted = isCompleted
+    }
+}
+
+/// A module within a study lesson.
+public struct StudyModule: Codable, Equatable, Identifiable {
+    public let id: UUID
+    public var title: String
+    public var topics: [StudyTopic]
+
+    public init(id: UUID = UUID(), title: String, topics: [StudyTopic] = []) {
+        self.id = id
+        self.title = title
+        self.topics = topics
+    }
+}
+
+/// A study lesson containing modules and topics.
+public struct StudyLesson: Codable, Equatable {
+    public let id: UUID
+    public var title: String
+    public var lessonDescription: String
+    public var modules: [StudyModule]
+    public var tags: [String]
+    public var isCompleted: Bool
+
+    public init(id: UUID = UUID(), title: String, lessonDescription: String = "", modules: [StudyModule] = [],
+                tags: [String] = [], isCompleted: Bool = false) {
+        self.id = id
+        self.title = title
+        self.lessonDescription = lessonDescription
+        self.modules = modules
+        self.tags = tags
+        self.isCompleted = isCompleted
+    }
+}
+
+/// A study folder for organizing notes and flashcards.
+public struct StudyFolder: Codable, Equatable, Identifiable {
+    public let id: UUID
+    public var name: String
+    public var parentId: UUID?
+    public var color: String
+
+    public init(id: UUID = UUID(), name: String, parentId: UUID? = nil, color: String = "#00F0FF") {
+        self.id = id
+        self.name = name
+        self.parentId = parentId
+        self.color = color
+    }
+}
+
+/// A study session record.
+public struct StudySession: Codable, Equatable, Identifiable {
+    public let id: UUID
+    public var type: SessionType
+    public var durationMinutes: Int
+    public var cardsReviewed: Int
+    public var cardsCorrect: Int
+    public var notesCreated: Int
+    public var notesEdited: Int
+    public var completedAt: Date
+
+    public init(id: UUID = UUID(), type: SessionType, durationMinutes: Int, cardsReviewed: Int = 0,
+                cardsCorrect: Int = 0, notesCreated: Int = 0, notesEdited: Int = 0,
+                completedAt: Date = Date()) {
+        self.id = id
+        self.type = type
+        self.durationMinutes = durationMinutes
+        self.cardsReviewed = cardsReviewed
+        self.cardsCorrect = cardsCorrect
+        self.notesCreated = notesCreated
+        self.notesEdited = notesEdited
+        self.completedAt = completedAt
+    }
+}
+
+// MARK: - Research Models (ResearchStore)
+
+/// A research source (URL, document, etc.).
+public struct ResearchSource: Codable, Equatable, Identifiable {
+    /// Source type for research materials.
+    public enum SourceType: String, Codable, CaseIterable {
+        case web = "web"
+        case document = "document"
+        case video = "video"
+    }
+
+    public let id: UUID
+    public var title: String
+    public var url: String
+    public var type: SourceType
+    public var summary: String
+    public var tags: [String]
+
+    public init(id: UUID = UUID(), title: String, url: String, type: SourceType = .web,
+                summary: String = "", tags: [String] = []) {
+        self.id = id
+        self.title = title
+        self.url = url
+        self.type = type
+        self.summary = summary
+        self.tags = tags
+    }
+}
+
+/// An AI-generated insight from research sources.
+public struct ResearchInsight: Codable, Equatable, Identifiable {
+    public let id: UUID
+    public var title: String
+    public var content: String
+    public var sourceIds: [UUID]
+    public var confidence: Double
+
+    public init(id: UUID = UUID(), title: String, content: String, sourceIds: [UUID] = [],
+                confidence: Double = 0.0) {
+        self.id = id
+        self.title = title
+        self.content = content
+        self.sourceIds = sourceIds
+        self.confidence = confidence
+    }
+}

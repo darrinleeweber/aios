@@ -31,6 +31,13 @@ jobs:
         with:
           go-version: '1.24.x'
 
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: services/control-plane-api/package-lock.json
+
       - name: Verify Swift build
         run: swift build
         working-directory: ./app-swift
@@ -42,6 +49,16 @@ jobs:
       - name: Verify shell script syntax
         run: bash -n scripts/install_script.sh
 
+      - name: Install control-plane-api dependencies
+        run: npm ci
+        working-directory: ./services/control-plane-api
+
+      - name: Run control-plane-api tests (Paystack webhook)
+        run: npm test
+        working-directory: ./services/control-plane-api
+        env:
+          PAYSTACK_SECRET_KEY: sk_test_ci_secret_key_1234567890
+
       - name: Build Go engine
         run: |
           cd engine-go
@@ -49,6 +66,23 @@ jobs:
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o /tmp/r3mac-engine-arm64 ./...
           lipo -create -output /tmp/r3mac-engine-universal /tmp/r3mac-engine-amd64 /tmp/r3mac-engine-arm64
           lipo -info /tmp/r3mac-engine-universal
+
+      - name: Run Go tests with coverage
+        run: |
+          cd engine-go
+          go test -coverprofile=coverage.out -covermode=atomic ./...
+          go tool cover -func=coverage.out
+
+      - name: Enforce Go coverage threshold (80%)
+        run: |
+          cd engine-go
+          go test -coverprofile=coverage.out -covermode=atomic ./...
+          COVERAGE=$(go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//')
+          echo "Total coverage: ${COVERAGE}%"
+          if (( $(echo "$COVERAGE < 80" | bc -l) )); then
+            echo "::error::Go test coverage ${COVERAGE}% is below 80% threshold"
+            exit 1
+          fi
 
       - name: Verify Go engine output
         run: /tmp/r3mac-engine-amd64 check --manifest scripts/r3mac_manifest.json --ram 32 --disk 100 --tokens 40
@@ -83,4 +117,18 @@ jobs:
         with:
           name: R3macLearnerHub.dmg
           path: ./app-swift/.build/release/R3macLearnerHub-1.0.0-Universal.dmg
+          retention-days: 7
+
+      - name: Upload Go coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage-report
+          path: engine-go/coverage.out
+          retention-days: 7
+
+      - name: Upload control-plane-api coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: control-plane-api-coverage
+          path: services/control-plane-api/coverage
           retention-days: 7

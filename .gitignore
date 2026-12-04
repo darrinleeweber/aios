@@ -30,6 +30,19 @@ learner-hub-build-brief.json
 # Swift test targets
 app-swift/tests/
 
+# Go build artifacts and coverage
+coverage.out
+coverage.html
+*.test
+r3mac-engine
+learner-hub-engine
+
+# Node.js dependencies
+node_modules/
+
+# Backup files
+*.bak
+
 # Workspace docs (populated during plan execution)
 docs/
 

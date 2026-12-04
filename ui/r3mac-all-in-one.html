@@ -196,6 +196,11 @@
     <div class="top-tabs">
       <button class="top-tab active" onclick="openView('home')">Home</button>
       <button class="top-tab" onclick="openView('check')">Check</button>
+      <button class="top-tab" onclick="openView('install')">Install</button>
+      <button class="top-tab" onclick="openView('health')">Health</button>
+      <button class="top-tab" onclick="openView('study')">Study</button>
+      <button class="top-tab" onclick="openView('research')">Research</button>
+      <button class="top-tab" onclick="openView('create')">Create</button>
       <button class="top-tab" onclick="openView('agency')">Agency</button>
       <button class="top-tab" onclick="openView('billing')">Billing</button>
     </div>
@@ -218,6 +223,9 @@
         <div class="nav-item" data-view="install" onclick="openView('install')">⬇️ Install</div>
         <div class="nav-item" data-view="health" onclick="openView('health')">💓 Health</div>
         <div class="nav-item" data-view="update" onclick="openView('update')">🔄 Update</div>
+        <div class="nav-item" data-view="study" onclick="openView('study')">📖 Study</div>
+        <div class="nav-item" data-view="research" onclick="openView('research')">🔍 Research</div>
+        <div class="nav-item" data-view="create" onclick="openView('create')">✨ Create</div>
         <div class="nav-item" data-view="billing" onclick="openView('billing')">💳 Billing</div>
 
         <div class="nav-label" style="margin-top:14px;">RESOURCES</div>
@@ -356,6 +364,218 @@
         </div>
       </section>
 
+      <!-- STUDY VIEW -->
+      <section id="view-study" class="view">
+        <div class="header-row">
+          <div>
+            <h1>Study</h1>
+            <p class="sub">Flashcards & Notes</p>
+          </div>
+        </div>
+
+        <div id="studyPopiaBanner" style="display:none;padding:12px;background:var(--amber-soft);border:1px solid var(--amber);border-radius:8px;margin-bottom:18px;">
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            <span style="font-size:18px;">⚠️</span>
+            <div>
+              <div style="font-weight:700;color:#fbbf24;">POPIA consent required for AI study features</div>
+              <div style="font-size:12px;color:#fcd34d;margin-top:2px;">Consent is needed before Server AI processing of study data.</div>
+            </div>
+          </div>
+          <button class="btn amber" style="margin-left:auto;" onclick="togglePopiaConsent()">I Consent</button>
+        </div>
+
+        <div id="studyPopiaGranted" style="display:none;padding:12px;background:var(--green-soft);border:1px solid var(--green);border-radius:8px;margin-bottom:18px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:18px;">✅</span>
+            <div style="font-weight:700;color:#4ade80;">POPIA consent granted</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;">
+          <div>
+            <h2 style="font-size:17px;font-weight:700;margin:0 0 4px;">Flashcards</h2>
+            <p class="sub" style="margin:0;">Your flashcard deck</p>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:16px;">
+          <div style="flex:1;">
+            <div class="app-card" style="padding:20px;text-align:left;">
+              <div style="font-weight:700;margin-bottom:8px;">What is r3mac?</div>
+              <div style="color:var(--muted);font-size:14px;margin-bottom:12px;">A learner hub for AI-assisted study tools.</div>
+              <div class="btn" style="padding:6px 12px;font-size:12px;">Flip</div>
+            </div>
+            <div class="app-card" style="padding:20px;text-align:left;margin-top:12px;">
+              <div style="font-weight:700;margin-bottom:8px;">What tiers are available?</div>
+              <div style="color:var(--muted);font-size:14px;margin-bottom:12px;">Free, Student, Personal, Business, Agency.</div>
+              <div class="btn" style="padding:6px 12px;font-size:12px;">Flip</div>
+            </div>
+            <p style="color:var(--muted);font-size:12px;margin-top:16px;">No flashcards yet. Add one below.</p>
+          </div>
+          <div style="flex:1;">
+            <div class="app-card" style="padding:20px;">
+              <div style="font-weight:700;margin-bottom:8px;">My Notes</div>
+              <textarea id="studyNotes" style="width:100%;height:240px;background:#161c24;border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-family:inherit;font-size:14px;" placeholder="POPIA consent required for Server AI notes..." disabled></textarea>
+              <div style="margin-top:8px;display:flex;gap:10px;align-items:center;">
+                <span style="font-size:11px;color:var(--muted);"><span id="studyGradePill" style="padding:2px 6px;border-radius:4px;background:#22c55e20;color:#4ade80;font-size:11px;font-weight:700;">Grade: A+</span></span>
+                <span style="font-size:11px;color:var(--muted);"><span id="studyTierPill" style="padding:2px 6px;border-radius:4px;background:var(--cyan);color:#041017;font-size:11px;font-weight:700;">Tier: Student</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESEARCH VIEW -->
+      <section id="view-research" class="view">
+        <div class="header-row">
+          <div>
+            <h1>Research</h1>
+            <p class="sub">Sources & Insights</p>
+          </div>
+        </div>
+
+        <div id="researchPopiaBanner" style="display:none;padding:12px;background:var(--amber-soft);border:1px solid var(--amber);border-radius:8px;margin-bottom:18px;">
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            <span style="font-size:18px;">⚠️</span>
+            <div>
+              <div style="font-weight:700;color:#fbbf24;">POPIA consent required for AI research features</div>
+              <div style="font-size:12px;color:#fcd34d;margin-top:2px;">Consent is needed before Server AI processing of research data.</div>
+            </div>
+          </div>
+          <button class="btn amber" style="margin-left:auto;" onclick="togglePopiaConsent()">I Consent</button>
+        </div>
+
+        <div id="researchPopiaGranted" style="display:none;padding:12px;background:var(--green-soft);border:1px solid var(--green);border-radius:8px;margin-bottom:18px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:18px;">✅</span>
+            <div style="font-weight:700;color:#4ade80;">POPIA consent granted</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <h2 style="font-size:17px;font-weight:700;margin:0 0 10px;">Research Topics</h2>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="app-card" style="padding:12px;text-align:left;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="color:var(--cyan);margin-right:8px;">📄</span>
+                <span style="font-weight:600;">Machine Learning</span>
+                <span style="font-size:11px;color:var(--cyan);">Saved</span>
+              </div>
+            </div>
+            <div class="app-card" style="padding:12px;text-align:left;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="color:var(--cyan);margin-right:8px;">📄</span>
+                <span style="font-weight:600;">SwiftUI Design</span>
+                <span style="font-size:11px;color:var(--cyan);">Saved</span>
+              </div>
+            </div>
+            <div class="app-card" style="padding:12px;text-align:left;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="color:var(--cyan);margin-right:8px;">📄</span>
+                <span style="font-weight:600;">ZAR Pricing Model</span>
+                <span style="font-size:11px;color:var(--cyan);">Saved</span>
+              </div>
+            </div>
+            <div class="app-card" style="padding:12px;text-align:left;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="color:var(--cyan);margin-right:8px;">📄</span>
+                <span style="font-weight:600;">AI Ethics</span>
+                <span style="font-size:11px;color:var(--cyan);">Saved</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <h2 style="font-size:17px;font-weight:700;margin:0 0 10px;">Insights</h2>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="app-card" style="padding:12px;text-align:left;">
+              <div style="display:flex;gap:10px;">
+                <span style="color:var(--amber);margin-right:8px;">💡</span>
+                <span style="font-weight:600;">Machine learning models perform better with quality training data.</span>
+              </div>
+            </div>
+            <div class="app-card" style="padding:12px;text-align:left;">
+              <div style="display:flex;gap:10px;">
+                <span style="color:var(--amber);margin-right:8px;">💡</span>
+                <span style="font-weight:600;">SwiftUI declarative syntax improves development velocity.</span>
+              </div>
+            </div>
+            <div class="app-card" style="padding:12px;text-align:left;">
+              <div style="display:flex;gap:10px;">
+                <span style="color:var(--amber);margin-right:8px;">💡</span>
+                <span style="font-weight:600;">ZAR pricing varies significantly by machine grade.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
+          <span style="font-size:11px;color:var(--muted);"><span id="researchGradePill" style="padding:2px 6px;border-radius:4px;background:#22c55e20;color:#4ade80;font-size:11px;font-weight:700;">Grade: A+</span></span>
+          <span style="font-size:11px;color:var(--muted);"><span id="researchTierPill" style="padding:2px 6px;border-radius:4px;background:var(--cyan);color:#041017;font-size:11px;font-weight:700;">Tier: Student</span></span>
+        </div>
+      </section>
+
+      <!-- CREATE VIEW -->
+      <section id="view-create" class="view">
+        <div class="header-row">
+          <div>
+            <h1>Create</h1>
+            <p class="sub">Generate AI Content</p>
+          </div>
+        </div>
+
+        <div id="createPopiaBanner" style="display:none;padding:12px;background:var(--amber-soft);border:1px solid var(--amber);border-radius:8px;margin-bottom:18px;">
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            <span style="font-size:18px;">⚠️</span>
+            <div>
+              <div style="font-weight:700;color:#fbbf24;">POPIA consent required for AI content generation</div>
+              <div style="font-size:12px;color:#fcd34d;margin-top:2px;">Consent is needed before Server AI content generation.</div>
+            </div>
+          </div>
+          <button class="btn amber" style="margin-left:auto;" onclick="togglePopiaConsent()">I Consent</button>
+        </div>
+
+        <div id="createPopiaGranted" style="display:none;padding:12px;background:var(--green-soft);border:1px solid var(--green);border-radius:8px;margin-bottom:18px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:18px;">✅</span>
+            <div style="font-weight:700;color:#4ade80;">POPIA consent granted</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <h2 style="font-size:17px;font-weight:700;margin:0 0 10px;">Content Type</h2>
+          <div style="display:flex;gap:8px;">
+            <button class="btn primary" style="flex:1;">Article</button>
+            <button class="btn" style="flex:1;">Blog Post</button>
+            <button class="btn" style="flex:1;">Social Media</button>
+            <button class="btn" style="flex:1;">Email</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <h2 style="font-size:17px;font-weight:700;margin:0 0 8px;">Prompt</h2>
+          <input type="text" id="createPrompt" placeholder="What would you like to create?" style="width:100%;padding:12px;background:#161c24;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;" disabled />
+          <div style="margin-top:8px;">
+            <button class="btn primary" id="createGenerateBtn" onclick="generateContent()" disabled>Generate Content</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <h2 style="font-size:17px;font-weight:700;margin:0 0 8px;">Generated Content</h2>
+          <div id="createGeneratedEmpty" style="padding:40px;text-align:center;color:var(--muted);background:#161c24;border:1px solid var(--border);border-radius:8px;">
+            No content generated yet. Enter a prompt and click Generate Content.
+          </div>
+          <textarea id="createGenerated" style="width:100%;height:240px;background:#161c24;border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-family:inherit;font-size:14px;display:none;" placeholder="Generated content will appear here..."></textarea>
+          <p id="createPopiaNote" style="font-size:11px;color:var(--amber);margin-top:6px;display:none;">POPIA consent required — changes saved locally only</p>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
+          <span style="font-size:11px;color:var(--muted);"><span id="createGradePill" style="padding:2px 6px;border-radius:4px;background:#22c55e20;color:#4ade80;font-size:11px;font-weight:700;">Grade: A+</span></span>
+          <span style="font-size:11px;color:var(--muted);"><span id="createTierPill" style="padding:2px 6px;border-radius:4px;background:var(--cyan);color:#041017;font-size:11px;font-weight:700;">Tier: Student</span></span>
+        </div>
+      </section>
+
       <!-- HEALTH / AGENCY / BILLING VIEWS -->
       <section id="view-health" class="view">
         <h1>System Health &amp; Self-Heal</h1>
@@ -367,6 +587,11 @@
         <h1>Agency / Server Cluster (Proxmox)</h1>
         <p class="sub" style="margin-bottom:16px;">Offload node: <code>agency-r3mac.node</code> • Endpoint: <code>http://192.168.1.101:11434</code> • Throughput: 28 tokens/sec.</p>
         <button class="btn primary" onclick="connectServer()">Test Agency Node Connection</button>
+        <button class="btn" onclick="simulateFleet()">Simulate Fleet Data</button>
+
+        <h2 style="margin-top:30px;font-size:17px;">Fleet Devices</h2>
+        <div id="fleetGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;"></div>
+        <p id="fleetEmpty" style="color:var(--muted);font-size:13px;display:none;">No fleet devices. Click "Simulate Fleet Data" to add demo devices.</p>
       </section>
 
       <section id="view-billing" class="view">
@@ -436,8 +661,12 @@
     ];
 
     const TIERS = {
+      free: {
+        label: 'Free', price: 'R0 / month', desc: 'Basic access to Study, Write & Check',
+        unlocked: ['study', 'write', 'check']
+      },
       student: {
-        label: 'Student', price: 'Free / Setup', desc: 'Basic access to Study, Write, Research, Revise & Create',
+        label: 'Student', price: 'R99 / month', desc: 'Basic access to Study, Write, Research, Revise & Create',
         unlocked: ['study', 'write', 'research', 'revise', 'create']
       },
       personal: {
@@ -451,7 +680,7 @@
         unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin']
       },
       agency: {
-        label: 'Agency / Server', price: 'Custom Fleet',
+        label: 'Agency / Server', price: 'R1499 / month',
         desc: 'Multi-Mac cluster & agency-r3mac.node management',
         unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin']
       }
@@ -527,6 +756,7 @@
 
     let currentTier = 'student';
     let isLite = false;
+    let popiaConsentGiven = false;
 
     function openView(name) {
       const target = document.getElementById('view-' + name) ? name : 'home';
@@ -576,6 +806,20 @@
 
     function requestWhatsApp(code) {
       window.open('https://wa.me/27620460983?text=' + encodeURIComponent(code), '_blank');
+    }
+
+    function togglePopiaConsent() {
+      popiaConsentGiven = !popiaConsentGiven;
+      render();
+    }
+
+    function generateContent() {
+      const prompt = document.getElementById('createPrompt').value;
+      if (!prompt || !popiaConsentGiven) return;
+      const output = 'Generated content for: "' + prompt + '"\n\nThis is simulated AI-generated content based on your hardware grade (A+) and tier (' + TIERS[currentTier].label + '). Content created using local inference (15 tokens/sec).';
+      document.getElementById('createGeneratedEmpty').style.display = 'none';
+      document.getElementById('createGenerated').style.display = 'block';
+      document.getElementById('createGenerated').value = output;
     }
 
     function render() {
@@ -639,10 +883,94 @@
       document.getElementById('footerTok').textContent = isLite ? 'Server: 28 tokens/sec' : 'Local: 15 tokens/sec';
       document.getElementById('footerRam').textContent = isLite ? 'RAM: 8GB' : 'RAM: 16GB';
       document.getElementById('footerDisk').textContent = isLite ? 'Storage: 40GB free' : 'Storage: 120/512GB';
+
+      // POPIA consent banners for Study, Research, Create
+      const isServerAI = isLite;
+      const gradeText = isLite ? 'ServerLite' : 'Pass';
+      const gradeColor = isLite ? '#fbbf24' : '#4ade80';
+      const gradeBg = isLite ? '#fbbf2420' : '#22c55e20';
+
+      // Update grade/tier pills across views
+      document.querySelectorAll('[id$="GradePill"]').forEach(el => {
+        el.textContent = 'Grade: ' + gradeText;
+        el.style.background = gradeBg;
+        el.style.color = gradeColor;
+      });
+      document.querySelectorAll('[id$="TierPill"]').forEach(el => {
+        el.textContent = 'Tier: ' + TIERS[currentTier].label;
+      });
+
+      // Show/hide POPIA banners
+      ['study', 'research', 'create'].forEach(function(view) {
+        const banner = document.getElementById(view + 'PopiaBanner');
+        const granted = document.getElementById(view + 'PopiaGranted');
+        const notes = document.getElementById(view === 'study' ? 'studyNotes' : null);
+        const prompt = document.getElementById('createPrompt');
+        const generateBtn = document.getElementById('createGenerateBtn');
+        const popiaNote = document.getElementById('createPopiaNote');
+
+        if (popiaConsentGiven) {
+          banner.style.display = 'none';
+          granted.style.display = 'block';
+        } else {
+          banner.style.display = 'block';
+          granted.style.display = 'none';
+        }
+
+        // Enable/disable inputs based on consent + server AI
+        if (notes) notes.disabled = (!popiaConsentGiven && isServerAI);
+        if (prompt) prompt.disabled = (!popiaConsentGiven && isServerAI);
+        if (generateBtn) generateBtn.disabled = (!popiaConsentGiven && isServerAI);
+        if (popiaNote) popiaNote.style.display = (!popiaConsentGiven && isServerAI) ? 'block' : 'none';
+      });
+
       fetchBillingData();
     }
 
     render();
+  </script>
+
+  <script>
+    // Fleet simulation
+    function simulateFleet() {
+      const devices = [
+        { name: "iMac-Office", tier: "business", health: "Pass", microTPS: 25, stdTPS: 18, ram: 32, disk: 450, macOS: "macOS 15.5", ip: "192.168.1.105", lastSeen: "Just now" },
+        { name: "MacBook-Studio", tier: "personal", health: "HybridLite", microTPS: 12, stdTPS: 8, ram: 16, disk: 200, macOS: "macOS 15.4", ip: "192.168.1.108", lastSeen: "5 min ago" },
+        { name: "MacMini-Home", tier: "student", health: "ServerLite", microTPS: 5, stdTPS: 3, ram: 8, disk: 50, macOS: "macOS 14.6", ip: "192.168.1.112", lastSeen: "1 hour ago" },
+        { name: "MacBook-Air", tier: "free", health: "Pass", microTPS: 8, stdTPS: 6, ram: 8, disk: 100, macOS: "macOS 15.5", ip: "192.168.1.115", lastSeen: "2 min ago" }
+      ];
+
+      const grid = document.getElementById('fleetGrid');
+      const empty = document.getElementById('fleetEmpty');
+      empty.style.display = 'none';
+
+      const healthColors = {
+        'Pass': '#22C55E',
+        'HybridLite': '#F59E0B',
+        'ServerLite': '#A855F7',
+        'Fail': '#EF4444'
+      };
+
+      grid.innerHTML = devices.map(d => {
+        const hc = healthColors[d.health] || '#6B7280';
+        return `
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+              <div style="font-weight:700;font-size:14px;">${d.name}</div>
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:${hc}20;color:${hc};font-weight:700;">${d.health}</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${d.tier} • ${d.ip}</div>
+            <div style="display:flex;gap:12px;font-size:11px;color:var(--muted);">
+              <span>🧠 ${d.ram}GB RAM</span>
+              <span>💽 ${d.disk}GB free</span>
+              <span>⚡ ${d.stdTPS} tps</span>
+              <span>🕒 ${d.lastSeen}</span>
+            </div>
+            <div style="margin-top:8px;font-size:10px;color:var(--muted);">${d.macOS}</div>
+          </div>
+        `;
+      }).join('');
+    }
   </script>
 </body>
 </html>
