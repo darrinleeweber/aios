@@ -25,3 +25,8 @@ Native macOS client (SwiftUI) + local hardware/manifest grading engine (Go) + un
 - Every UI state must handle **Pass** (local MLX/llama.cpp), **Lite** (amber banner offloading AI to `agency-r3mac.node` / `http://192.168.1.101:11434`), and **Fail** cleanly.
 - Official software sources only; never add unverified downloads or cracked installers.
 - Always run `go test ./...` and `bash -n scripts/install_script.sh` after modifying Go or shell files.
+
+## Code Review Workflow
+- **Plannotator** (installed): `plannotator review [DIR]` for local changes, `plannotator review <PR_URL>` for PRs
+- **GitHub CLI** (installed): `~/bin/gh pr create` to open PRs, `~/bin/gh auth login` to authenticate
+- **CI**: `.github/workflows/build.yml` enforces Go coverage ≥ 80% and runs Paystack webhook tests
