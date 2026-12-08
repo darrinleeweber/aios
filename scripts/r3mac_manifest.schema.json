@@ -1,0 +1,214 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://r3mac.ai/schemas/manifest.v3.2.0.json",
+  "title": "r3mac Learner Hub Manifest",
+  "description": "Single source of truth for tiers, apps, models, grading rules, and Server AI offload configuration.",
+  "type": "object",
+  "required": ["manifest_version", "agency_node", "grading_rules", "models", "apps", "tiers"],
+  "properties": {
+    "manifest_version": {
+      "type": "string",
+      "description": "Schema version of this manifest file"
+    },
+    "last_updated": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 timestamp of last modification"
+    },
+    "whatsapp_contact": {
+      "type": "string",
+      "description": "Support WhatsApp contact number"
+    },
+    "agency_node": {
+      "type": "object",
+      "required": ["hostname", "endpoint", "server_tokens_sec"],
+      "properties": {
+        "hostname": { "type": "string" },
+        "endpoint": { "type": "string", "format": "uri" },
+        "server_tokens_sec": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "grading_rules": {
+      "type": "object",
+      "required": ["machine_grades", "base_values_zar"],
+      "properties": {
+        "machine_grades": {
+          "type": "object",
+          "patternProperties": {
+            "^[A-C][+]?$": {
+              "type": "object",
+              "required": ["label", "multiplier", "criteria"],
+              "properties": {
+                "label": { "type": "string" },
+                "multiplier": { "type": "number", "minimum": 0 },
+                "criteria": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "base_values_zar": {
+          "type": "object",
+          "patternProperties": {
+            "^.+$": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "models": {
+      "type": "object",
+      "required": ["pass", "lite", "fail"],
+      "properties": {
+        "pass": {
+          "type": "object",
+          "required": ["id", "display_size", "quant", "min_ram_gb", "min_free_disk_gb", "min_tokens_sec", "recommended_tier", "engine_map"],
+          "properties": {
+            "id": { "type": "string" },
+            "display_size": { "type": "string" },
+            "quant": { "type": "string" },
+            "min_ram_gb": { "type": "integer", "minimum": 0 },
+            "min_free_disk_gb": { "type": "integer", "minimum": 0 },
+            "min_tokens_sec": { "type": "integer", "minimum": 0 },
+            "recommended_tier": { "type": "string" },
+            "offload_node": { "type": "string" },
+            "endpoint": { "type": "string", "format": "uri" },
+            "engine_map": {
+              "type": "object",
+              "patternProperties": { "^(arm64|x86_64)$": { "type": "string" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "lite": {
+          "type": "object",
+          "required": ["id", "display_size", "quant", "min_ram_gb", "min_free_disk_gb", "min_tokens_sec", "recommended_tier", "offload_node", "endpoint", "engine_map"],
+          "properties": {
+            "id": { "type": "string" },
+            "display_size": { "type": "string" },
+            "quant": { "type": "string" },
+            "min_ram_gb": { "type": "integer", "minimum": 0 },
+            "min_free_disk_gb": { "type": "integer", "minimum": 0 },
+            "min_tokens_sec": { "type": "integer", "minimum": 0 },
+            "recommended_tier": { "type": "string" },
+            "offload_node": { "type": "string" },
+            "endpoint": { "type": "string", "format": "uri" },
+            "engine_map": {
+              "type": "object",
+              "patternProperties": { "^(arm64|x86_64)$": { "type": "string" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "fail": {
+          "type": "object",
+          "required": ["id", "offload_node", "endpoint"],
+          "properties": {
+            "id": { "type": "string" },
+            "offload_node": { "type": "string" },
+            "endpoint": { "type": "string", "format": "uri" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "apps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "subtitle", "business_subtitle", "icon", "min_tier"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "subtitle": { "type": "string" },
+          "business_subtitle": { "type": "string" },
+          "icon": { "type": "string" },
+          "min_tier": { "type": "string", "enum": ["student", "personal", "business", "agency"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tiers": {
+      "type": "object",
+      "required": ["student", "personal", "business", "agency"],
+      "properties": {
+        "student": {
+          "type": "object",
+          "required": ["label", "badge", "price_label", "description", "tiles_unlocked", "upgrade_path"],
+          "properties": {
+            "label": { "type": "string" },
+            "badge": { "type": "string" },
+            "price_label": { "type": "string" },
+            "recommended": { "type": "boolean" },
+            "description": { "type": "string" },
+            "tiles_unlocked": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "upgrade_path": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "personal": {
+          "type": "object",
+          "required": ["label", "badge", "price_label", "description", "tiles_unlocked", "upgrade_path"],
+          "properties": {
+            "label": { "type": "string" },
+            "badge": { "type": "string" },
+            "price_label": { "type": "string" },
+            "recommended": { "type": "boolean" },
+            "description": { "type": "string" },
+            "tiles_unlocked": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "upgrade_path": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "business": {
+          "type": "object",
+          "required": ["label", "badge", "price_label", "description", "tiles_unlocked", "upgrade_path"],
+          "properties": {
+            "label": { "type": "string" },
+            "badge": { "type": "string" },
+            "price_label": { "type": "string" },
+            "recommended": { "type": "boolean" },
+            "description": { "type": "string" },
+            "tiles_unlocked": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "upgrade_path": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "agency": {
+          "type": "object",
+          "required": ["label", "badge", "price_label", "description", "tiles_unlocked", "upgrade_path"],
+          "properties": {
+            "label": { "type": "string" },
+            "badge": { "type": "string" },
+            "price_label": { "type": "string" },
+            "recommended": { "type": "boolean" },
+            "description": { "type": "string" },
+            "tiles_unlocked": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "upgrade_path": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

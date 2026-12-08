@@ -64,8 +64,8 @@ jobs:
           cd engine-go
           CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o /tmp/r3mac-engine-amd64 ./...
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o /tmp/r3mac-engine-arm64 ./...
-          lipo -create -output /tmp/r3mac-engine-universal /tmp/r3mac-engine-amd64 /tmp/r3mac-engine-arm64
-          lipo -info /tmp/r3mac-engine-universal
+          lipo -create -output /tmp/r3mac-engine /tmp/r3mac-engine-amd64 /tmp/r3mac-engine-arm64
+          lipo -info /tmp/r3mac-engine
 
       - name: Run Go tests with coverage
         run: |
@@ -76,7 +76,6 @@ jobs:
       - name: Enforce Go coverage threshold (80%)
         run: |
           cd engine-go
-          go test -coverprofile=coverage.out -covermode=atomic ./...
           COVERAGE=$(go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//')
           echo "Total coverage: ${COVERAGE}%"
           if (( $(echo "$COVERAGE < 80" | bc -l) )); then
@@ -93,6 +92,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          R3MAC_ENGINE_BIN: /tmp/r3mac-engine
 
       - name: Upload release artifacts
         if: github.event_name == 'release'
