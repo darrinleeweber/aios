@@ -17,6 +17,7 @@ Assess Mac hardware, recommend local or server-backed AI, and provide a tiered l
 | `app-swift/` | Native SwiftUI macOS app |
 | `services/control-plane-api/` | TypeScript/Express API (Paystack webhooks) |
 | `ui/r3mac-all-in-one.html` | Unified HTML/Tauri prototype |
+| `ui/r3mac-manifest.ts` | Auto-generated TypeScript manifest bindings |
 | `.github/workflows/build.yml` | CI: Swift, Go, shell, API tests, release artifacts |
 
 ## Prerequisites
@@ -44,6 +45,13 @@ go test -v ./...
 go run . check --manifest ../scripts/r3mac_manifest.json --ram 16 --disk 50 --tokens 15
 ```
 
+Example hardware overrides:
+
+```bash
+go run . check --manifest ../scripts/r3mac_manifest.json --ram 32 --disk 100 --tokens 40
+go run . check --manifest ../scripts/r3mac_manifest.json --ram 8 --disk 40 --tokens 9
+```
+
 ### 3. Build & Test SwiftUI App
 
 ```bash
@@ -63,8 +71,12 @@ bash -n scripts/install_script.sh
 ```bash
 cd services/control-plane-api
 npm ci
+export PAYSTACK_SECRET_KEY='sk_test_ci_secret_key_1234567890'
 npm test
+npm run build
 ```
+
+Never commit real Paystack secrets or credentials.
 
 ### 6. Generate Language Bindings from Manifest
 
@@ -96,6 +108,26 @@ For CI, set `R3MAC_ENGINE_BIN=/tmp/r3mac-engine` (the universal binary built by 
 APPLE_ID=your@email.com APPLE_ID_PASSWORD=your-password ./scripts/build-release.sh --notarize
 ```
 
+## Testing
+
+Run the main verification suite from the repository root:
+
+```bash
+(cd engine-go && go test -v ./...)
+(cd app-swift && swift test)
+(cd services/control-plane-api && npm ci && npm test && npm run build)
+bash -n scripts/install_script.sh
+```
+
+CI in `.github/workflows/build.yml` also:
+
+- Builds Swift for macOS
+- Builds universal Go binaries for Apple Silicon and Intel
+- Tests the Express control-plane API
+- Enforces Go and API coverage thresholds
+- Creates an unsigned ad-hoc or signed/notarized macOS release bundle
+- Uploads test coverage and release artifacts
+
 ## CI Enforcement
 
 The GitHub Actions workflow (`.github/workflows/build.yml`) enforces:
@@ -110,6 +142,12 @@ The GitHub Actions workflow (`.github/workflows/build.yml`) enforces:
 - **Manifest-driven**: `scripts/r3mac_manifest.json` is the canonical source for tiers, apps, models, and grading. The HTML prototype, Swift app, and Go engine all read from it (directly or via generated bindings).
 - **Three grading states**: PASS (local MLX/llama.cpp), LITE (Server AI offload to `agency-r3mac.node`), FAIL (server-only).
 - **Four tiers**: Student → Personal → Business → Agency, each unlocking a subset of apps.
+
+## Code Review Workflow
+
+- **Plannotator** (installed): `plannotator review [DIR]` for local changes, `plannotator review <PR_URL>` for PRs
+- **GitHub CLI** (installed): `~/bin/gh pr create` to open PRs, `~/bin/gh auth login` to authenticate
+- **CI**: `.github/workflows/build.yml` enforces Go coverage ≥ 80% and runs Paystack webhook tests
 
 ## Contributing
 
