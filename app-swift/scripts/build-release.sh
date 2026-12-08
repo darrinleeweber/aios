@@ -13,6 +13,21 @@ DMG_NAME="R3macLearnerHub-1.0.0-Universal.dmg"
 DMG_PATH="$RELEASE_DIR/$DMG_NAME"
 RESOURCES_DIR="$PROJECT_DIR/Sources/R3macLearnerHub/Resources"
 
+# Go engine binary path — CI builds to /tmp, local builds may stage to Resources
+ENGINE_BIN="${R3MAC_ENGINE_BIN:-""}"
+if [[ -z "$ENGINE_BIN" ]]; then
+    if [[ -f "$RESOURCES_DIR/r3mac-engine" ]]; then
+        ENGINE_BIN="$RESOURCES_DIR/r3mac-engine"
+    elif [[ -f "/tmp/r3mac-engine" ]]; then
+        ENGINE_BIN="/tmp/r3mac-engine"
+    elif [[ -f "/tmp/r3mac-engine-universal" ]]; then
+        ENGINE_BIN="/tmp/r3mac-engine-universal"
+    else
+        echo "❌ No Go engine binary found. Set R3MAC_ENGINE_BIN or place at $RESOURCES_DIR/r3mac-engine"
+        exit 1
+    fi
+fi
+
 # Parse arguments
 NOTARIZE=false
 for arg in "$@"; do
@@ -47,9 +62,8 @@ mkdir -p "$APP_BUNDLE/Contents/Resources"
 cp "$RELEASE_DIR/$APP_NAME" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 chmod +x "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
-# Copy the Go engine binary into Resources
-cp "$RESOURCES_DIR/r3mac-engine" "$APP_BUNDLE/Contents/Resources/r3mac-engine"
-chmod +x "$APP_BUNDLE/Contents/Contents/Resources/r3mac-engine" 2>/dev/null || true
+# Copy the Go engine binary into Resources (from CI build or local staging)
+cp "$ENGINE_BIN" "$APP_BUNDLE/Contents/Resources/r3mac-engine"
 chmod +x "$APP_BUNDLE/Contents/Resources/r3mac-engine"
 
 # Create Info.plist
@@ -73,7 +87,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
     <key>CFBundleIconFile</key>
     <string></string>
     <key>LSMinimumSystemVersion</key>
-    <string>10.13</string>
+    <string>13.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

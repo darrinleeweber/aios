@@ -1,93 +1,48 @@
-# R3mac Learner Hub
+# r3mac Learner Hub
 
-R3mac Learner Hub (AIOS) is a macOS-first learning workstation that combines a native SwiftUI application, a Go hardware-grading engine, an interactive HTML prototype, a macOS installer, and a TypeScript control-plane API.
+Native macOS client (SwiftUI) + local hardware/manifest grading engine (Go) + unified HTML/Tauri prototype for **r3mac Learner Hub** on iMac/Mac systems.
 
-The project assesses a Mac, recommends a local or server-backed AI model, manages learner tiers and app access, and provides tools for study, writing, research, revision, and content generation.
+Assess Mac hardware, recommend local or server-backed AI, and provide a tiered learning workstation (Student / Personal / Business / Agency).
 
-> **Project status:** The native app and Go engine are implemented, the HTML dashboard is an interactive prototype, and the control-plane API currently includes a Paystack webhook implementation with some persistence work left as TODOs.
+## Project Layout
 
-## Features
+| Path | Purpose |
+|------|---------|
+| `AGENTS.md` | Project rules, UI conventions, build/test commands |
+| `scripts/r3mac_manifest.json` | Single source of truth: tiers, apps, models, grading rules |
+| `scripts/r3mac_manifest.schema.json` | JSON schema for manifest validation |
+| `scripts/generate_manifest_bindings.py` | Generates TypeScript + Swift bindings from manifest |
+| `scripts/install_script.sh` | macOS REVIVE profile and engine installer |
+| `engine-go/` | Go CLI: hardware detection, manifest evaluation, grading |
+| `app-swift/` | Native SwiftUI macOS app |
+| `services/control-plane-api/` | TypeScript/Express API (Paystack webhooks) |
+| `ui/r3mac-all-in-one.html` | Unified HTML/Tauri prototype |
+| `ui/r3mac-manifest.ts` | Auto-generated TypeScript manifest bindings |
+| `.github/workflows/build.yml` | CI: Swift, Go, shell, API tests, release artifacts |
 
-- Detects macOS architecture, RAM, disk capacity, macOS version, and Mac model
-- Assigns PASS, LITE, or FAIL hardware grades
-- Maps Apple Silicon to MLX and Intel Macs to llama.cpp
-- Supports local AI and offload to the `agency-r3mac.node` server
-- Provides Student, Personal, Business, and Agency tiers
-- Includes a SwiftUI macOS interface for dashboards and learning tools
-- Calculates ZAR equipment values from the shared manifest
-- Includes POPIA consent presentation for server-AI study, research, and content features
-- Packages the Swift app and Go engine as a macOS `.dmg`
-- Provides a Paystack HMAC-SHA512 webhook handler for South African ZAR subscriptions
+## Prerequisites
 
-## Architecture
+- macOS 13+ (SwiftUI target)
+- [Swift 6.2+](https://swift.org/download/)
+- [Go 1.21+](https://go.dev/dl/)
+- [Node.js 20+](https://nodejs.org/) (for control-plane-api)
+- Xcode Command Line Tools: `xcode-select --install`
 
-```text
-scripts/r3mac_manifest.json
-        │
-        ├── engine-go/                    Hardware detection and grading CLI
-        │       └── JSON check report
-        │
-        ├── app-swift/                    Native SwiftUI macOS application
-        │       ├── R3macLearnerHub        UI and stores
-        │       └── R3macModels            Shared Codable data models
-        │
-        ├── ui/                            Interactive HTML/CSS/JavaScript prototype
-        ├── services/control-plane-api/    Express + TypeScript Paystack API
-        └── scripts/install_script.sh      macOS engine/model installer and repair
+## Quick Start
+
+### 1. Clone
+
+```bash
+git clone https://github.com/darrinleeweber/aios.git
+cd aios
 ```
 
-The JSON manifest is intended to be the source of truth for:
-
-- Machine-grade multipliers and base ZAR values
-- PASS/LITE/FAIL model requirements
-- Architecture-specific engine artifacts
-- Subscription tiers and prices
-- Unlocked learner applications
-- Agency server endpoints
-
-## Repository layout
-
-```text
-.github/workflows/                    macOS CI, tests, build, and release artifacts
-.opencode/                             OpenCode configuration and project skills
-app-swift/                             Swift Package Manager macOS application
-engine-go/                             Go hardware engine and CLI
-scripts/                               Shared manifest and macOS installer
-services/control-plane-api/            Express/TypeScript Paystack control-plane API
-ui/r3mac-all-in-one.html               Standalone dashboard prototype
-AGENTS.md                              Repository-specific development instructions
-opencode.json                          OpenCode instruction configuration
-```
-
-## Requirements
-
-### macOS application
-
-- macOS 13 or later
-- Swift 5.9 toolchain or later
-- Swift Package Manager
-- Go 1.21 or later for building/running the engine
-
-### Control-plane API
-
-- Node.js 20 or later
-- npm
-- `PAYSTACK_SECRET_KEY` for webhook verification
-
-### Optional installer requirements
-
-- Apple Silicon: `mlx-lm`, installed through `pip3` when missing
-- Intel: `llama.cpp`, installed through Homebrew when missing
-- Internet access for downloading supported model artifacts
-
-## Quick start
-
-### Run the Go engine
+### 2. Build & Test Go Engine
 
 ```bash
 cd engine-go
 go test -v ./...
-go run . check --manifest ../scripts/r3mac_manifest.json
+go run . check --manifest ../scripts/r3mac_manifest.json --ram 16 --disk 50 --tokens 15
 ```
 
 Example hardware overrides:
@@ -97,7 +52,7 @@ go run . check --manifest ../scripts/r3mac_manifest.json --ram 32 --disk 100 --t
 go run . check --manifest ../scripts/r3mac_manifest.json --ram 8 --disk 40 --tokens 9
 ```
 
-### Build and test the Swift app
+### 3. Build & Test SwiftUI App
 
 ```bash
 cd app-swift
@@ -105,82 +60,53 @@ swift build
 swift test
 ```
 
-### Open the HTML prototype
+### 4. Validate Shell Script
 
-Open `ui/r3mac-all-in-one.html` directly in a browser. No build step is required.
+```bash
+bash -n scripts/install_script.sh
+```
 
-### Run the control-plane API
+### 5. Run Control-Plane API Tests (Paystack Webhooks)
 
 ```bash
 cd services/control-plane-api
 npm ci
-export PAYSTACK_SECRET_KEY='your_test_secret'
+export PAYSTACK_SECRET_KEY='sk_test_ci_secret_key_1234567890'
 npm test
 npm run build
-npm run dev
 ```
 
 Never commit real Paystack secrets or credentials.
 
-### Validate the installer
+### 6. Generate Language Bindings from Manifest
+
+After editing `scripts/r3mac_manifest.json`, regenerate TypeScript and Swift bindings:
 
 ```bash
-bash -n scripts/install_script.sh
-./scripts/install_script.sh --help
+python3 scripts/generate_manifest_bindings.py
 ```
 
-The installer can install a model artifact with an optional URL:
+This updates `ui/r3mac-manifest.ts` and `app-swift/Sources/R3macModels/ManifestGenerated.swift`.
+
+## Release Build
 
 ```bash
-./scripts/install_script.sh --model 'your-model-artifact' --url 'https://official-model-source.example/model'
+cd app-swift
+./scripts/build-release.sh
 ```
 
-Use only official, trusted model sources and review the script before running it with elevated privileges or in a production environment.
+The script looks for the Go engine binary in this order:
+1. `$R3MAC_ENGINE_BIN` environment variable
+2. `Sources/R3macLearnerHub/Resources/r3mac-engine`
+3. `/tmp/r3mac-engine`
 
-## Configuration
+For CI, set `R3MAC_ENGINE_BIN=/tmp/r3mac-engine` (the universal binary built by the workflow).
 
-### Shared manifest
+### Notarize (optional)
 
-`scripts/r3mac_manifest.json` contains the canonical project configuration:
-
-- Hardware thresholds
-- Local model specifications
-- Engine mappings
-- Mac valuations
-- Tier definitions
-- Application catalog
-- Agency server endpoint
-
-When changing manifest fields, update the matching schemas and views in:
-
-- `engine-go/main.go`
-- `app-swift/Sources/R3macModels/Models.swift`
-- `app-swift/Sources/R3macLearnerHub/ManifestStore.swift`
-- `ui/r3mac-all-in-one.html`
-- Any affected API contracts
-
-The repository's `r3mac-manifest-sync` skill describes the cross-project synchronization requirements.
-
-### Environment variables
-
-| Variable | Used by | Purpose |
-|---|---|---|
-| `PAYSTACK_SECRET_KEY` | Control-plane API | HMAC-SHA512 webhook verification |
-| `APPLE_ID` | macOS release script | Optional notarization |
-| `APPLE_ID_PASSWORD` | macOS release script | Optional notarization |
-| `APPLE_TEAM_ID` | macOS release script | Apple Developer team identifier |
-
-## Hardware grading
-
-The manifest maps recommended hardware states to the following tiers:
-
-| Grade | Typical meaning |
-|---|---|
-| PASS | Meets local model requirements |
-| LITE | Meets smaller-model requirements and uses server offload |
-| FAIL | Does not meet local or Lite thresholds and uses server AI |
-
-The exact thresholds are controlled by `scripts/r3mac_manifest.json`.
+```bash
+APPLE_ID=your@email.com APPLE_ID_PASSWORD=your-password ./scripts/build-release.sh --notarize
+```
 
 ## Testing
 
@@ -202,86 +128,35 @@ CI in `.github/workflows/build.yml` also:
 - Creates an unsigned ad-hoc or signed/notarized macOS release bundle
 - Uploads test coverage and release artifacts
 
-## Building a macOS release
+## CI Enforcement
 
-```bash
-cd app-swift
-./scripts/build-release.sh
-```
+The GitHub Actions workflow (`.github/workflows/build.yml`) enforces:
 
-To request notarization, provide the required Apple credentials in the environment and run:
+- **Go test coverage ≥ 80%** — fails the build if below threshold
+- **Paystack webhook tests** — valid/invalid signature, rate limit, idempotency
+- **Swift build + tests** — macOS target
+- **Shell syntax check** — `bash -n` on installer
 
-```bash
-APPLE_ID='your-email@example.com' \
-APPLE_ID_PASSWORD='app-specific-password' \
-APPLE_TEAM_ID='your-team-id' \
-./scripts/build-release.sh --notarize
-```
+## Architecture
 
-Before producing a distributable release:
+- **Manifest-driven**: `scripts/r3mac_manifest.json` is the canonical source for tiers, apps, models, and grading. The HTML prototype, Swift app, and Go engine all read from it (directly or via generated bindings).
+- **Three grading states**: PASS (local MLX/llama.cpp), LITE (Server AI offload to `agency-r3mac.node`), FAIL (server-only).
+- **Four tiers**: Student → Personal → Business → Agency, each unlocking a subset of apps.
 
-1. Build the Go engine for `arm64` and `amd64`.
-2. Create the universal engine binary.
-3. Stage it at `app-swift/Sources/R3macLearnerHub/Resources/r3mac-engine`.
-4. Run Swift tests and the release script.
-5. Code-sign and verify the `.app` bundle.
-6. Notarize and staple the app or disk image as appropriate for distribution.
+## Code Review Workflow
 
-## Paystack and Capitec integration
-
-The control-plane API contains a Paystack webhook handler that:
-
-- Verifies `x-paystack-signature` using HMAC-SHA512
-- Applies basic per-IP rate limiting
-- Deduplicates events in memory
-- Resolves subscription tiers from plan codes or metadata
-- Handles charge and subscription event types
-
-Before production use:
-
-- Obtain merchant approval and live credentials from the payment provider
-- Store secrets outside source control
-- Replace in-memory event deduplication with Redis or a database
-- Implement persistent subscription, entitlement, customer, and invoice records
-- Validate plan codes and ZAR amounts against live provider configuration
-- Configure reliable raw-body verification on Express
-- Add idempotent database transactions and reconciliation
-- Use a registered production domain and TLS
-- Complete provider compliance, KYC/FICA, POPIA, webhook, refund, and dispute requirements
-- Test sandbox-to-production cutover and settlement reporting
-
-This implementation is not a substitute for payment-provider approval or compliance review. Capitec or PayGate access and technical requirements must be confirmed directly with the relevant provider; no Capitec integration is implemented here yet.
-
-## Data and privacy
-
-AI study, research, and content features should not process personal data before appropriate consent. The UI includes POPIA consent prompts for server-AI actions, but production readiness also requires:
-
-- Explicit purpose and processing disclosures
-- Clear opt-in and opt-out controls
-- Consent recording and audit trails
-- Data minimization and retention policies
-- Secure local storage and server communication
-- Encryption, access controls, and deletion workflows
-- A privacy notice and incident-response process
-
-## Known limitations
-
-- The HTML dashboard duplicates some manifest and pricing data
-- The Go quiz, content, and insight commands currently use simplified generated output
-- Paystack subscription persistence and renewal logic are marked TODO
-- In-memory webhook deduplication does not survive restarts or scale across instances
-- Installer behavior needs expanded integration and download-verification tests
-- Release packaging assumes specific local resource and binary layout
-- The README should not be treated as proof of payment-provider or regulatory approval
+- **Plannotator** (installed): `plannotator review [DIR]` for local changes, `plannotator review <PR_URL>` for PRs
+- **GitHub CLI** (installed): `~/bin/gh pr create` to open PRs, `~/bin/gh auth login` to authenticate
+- **CI**: `.github/workflows/build.yml` enforces Go coverage ≥ 80% and runs Paystack webhook tests
 
 ## Contributing
 
-1. Read `AGENTS.md` for repository conventions.
-2. Keep `scripts/r3mac_manifest.json` synchronized across Go, Swift, HTML, and API contracts.
-3. Add tests with changes to grading, installer behavior, webhook handling, or UI state.
-4. Run Go, Swift, Node, and shell validation before opening a pull request.
-5. Do not add unverified, unofficial, or compromised software installers or model sources.
+1. Create a feature branch from `main`
+2. Update `scripts/r3mac_manifest.json` first for any tier/app/model/grading change
+3. Regenerate bindings: `python3 scripts/generate_manifest_bindings.py`
+4. Run `go test ./...`, `swift build`, `bash -n scripts/install_script.sh`
+5. Open a PR — CodeRabbit/Plannotator will review automatically
 
 ## License
 
-MIT License. See [`LICENSE`](LICENSE).
+MIT — see [LICENSE](LICENSE)
