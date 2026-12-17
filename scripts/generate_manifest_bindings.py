@@ -4,6 +4,7 @@ r3mac-manifest-sync - Generate language-specific constants from r3mac_manifest.j
 
 Reads scripts/r3mac_manifest.json and emits:
   - ui/r3mac-manifest.ts       TypeScript constants for the HTML prototype
+  - ui/r3mac-manifest.js       Plain JS global for the standalone HTML prototype (file:// safe)
   - app-swift/Sources/R3macModels/ManifestGenerated.swift  Swift Codable structs
 
 Usage:
@@ -16,6 +17,7 @@ import sys
 
 MANIFEST_PATH = os.path.join(os.path.dirname(__file__), "r3mac_manifest.json")
 TS_OUT = os.path.join(os.path.dirname(__file__), "..", "ui", "r3mac-manifest.ts")
+JS_OUT = os.path.join(os.path.dirname(__file__), "..", "ui", "r3mac-manifest.js")
 SWIFT_OUT = os.path.join(os.path.dirname(__file__), "..", "app-swift", "Sources", "R3macModels", "ManifestGenerated.swift")
 
 HEADER_TS = """// Auto-generated from scripts/r3mac_manifest.json — DO NOT EDIT BY HAND
@@ -237,6 +239,12 @@ def to_ts_value(value, indent=0):
     else:
         return '""'
 
+HEADER_JS = """// Auto-generated from scripts/r3mac_manifest.json — DO NOT EDIT BY HAND
+// Run: python3 scripts/generate_manifest_bindings.py
+// Plain JS global so the standalone HTML prototype works over file:// (no bundler/fetch).
+window.R3MAC_MANIFEST = %s;
+"""
+
 def main():
     if not os.path.exists(MANIFEST_PATH):
         print(f"ERROR: Manifest not found at {MANIFEST_PATH}", file=sys.stderr)
@@ -251,6 +259,13 @@ def main():
     with open(TS_OUT, "w") as f:
         f.write(ts_body)
     print(f"✅ Generated {TS_OUT}")
+
+    # --- Plain JS output (for standalone HTML prototype over file://) ---
+    js_body = HEADER_JS % json.dumps(manifest, indent=2)
+    os.makedirs(os.path.dirname(JS_OUT), exist_ok=True)
+    with open(JS_OUT, "w") as f:
+        f.write(js_body)
+    print(f"✅ Generated {JS_OUT}")
 
     # --- Swift output ---
     swift_body = HEADER_SWIFT % swift_json_string(manifest)

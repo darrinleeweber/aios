@@ -208,6 +208,28 @@ describe('billingRouter', () => {
     });
   });
 
+  describe('GET /api/billing/entitlements/:customerId', () => {
+    it('should return entitlements for a customer with an active subscription', async () => {
+      const customer = db.createCustomer('entitlement@test.com');
+      const sub = db.createSubscription(customer.id, 'personal', 'paypal');
+      db.updateSubscription(sub.id, { status: 'active' });
+
+      const res = await request(app).get(`/api/billing/entitlements/${customer.id}`);
+      expect(res.status).toBe(200);
+      expect(res.body.customerId).toBe(customer.id);
+      expect(res.body.tier).toBe('personal');
+      expect(res.body.status).toBe('active');
+      expect(res.body.appAccess).toContain('study');
+      expect(res.body.appAccess).toContain('gimp');
+    });
+
+    it('should return null entitlements for an unknown customer', async () => {
+      const res = await request(app).get('/api/billing/entitlements/unknown');
+      expect(res.status).toBe(200);
+      expect(res.body.tier).toBeNull();
+    });
+  });
+
   describe('GET /api/billing/providers', () => {
     it('should list enabled providers', async () => {
       const res = await request(app).get('/api/billing/providers');

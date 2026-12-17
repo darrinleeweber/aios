@@ -50,6 +50,12 @@ dist/
 # Node.js coverage
 services/control-plane-api/coverage/
 
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
+services/control-plane-api/data/
+
 # Backup files
 *.bak
 

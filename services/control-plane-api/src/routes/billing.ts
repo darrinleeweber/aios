@@ -127,6 +127,20 @@ export function billingRouter(db: DatabaseManager, config: AppConfig): Router {
   });
 
   /**
+   * GET /api/billing/entitlements/:customerId
+   * Returns the current entitlements derived from the subscription database.
+   * Used by the SwiftUI app to refresh state after returning from a hosted checkout.
+   */
+  router.get('/entitlements/:customerId', (req, res) => {
+    const customerId = req.params.customerId;
+    if (!customerId) {
+      return res.status(400).json({ error: 'Missing customerId' });
+    }
+    const entitlements = db.syncEntitlements(customerId);
+    return res.status(200).json(entitlements);
+  });
+
+  /**
    * GET /api/billing/providers
    * Returns list of enabled providers and their configuration status.
    */

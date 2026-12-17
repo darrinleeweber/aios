@@ -17,6 +17,7 @@ import { handlePaystackWebhook } from './webhooks/paystack';
 import { yocoRouter } from './providers/yoco';
 import { paypalRouter } from './providers/paypal';
 import { billingRouter } from './routes/billing';
+import { startReconciliationScheduler } from './jobs/reconcile';
 
 dotenv.config();
 
@@ -65,11 +66,15 @@ const server = app.listen(config.port, () => {
   console.log(`  Database: ${config.databasePath}`);
 });
 
-export { app, server, db, config };
+// Start periodic reconciliation of local vs provider subscription state.
+const reconciler = startReconciliationScheduler(db, config);
+
+export { app, server, db, config, reconciler };
 
 // Graceful shutdown
 process.on('SIGTERM', () => {
   console.log('SIGTERM received, shutting down gracefully');
+  reconciler.stop();
   server.close(() => {
     db.close();
     process.exit(0);
@@ -78,6 +83,7 @@ process.on('SIGTERM', () => {
 
 process.on('SIGINT', () => {
   console.log('SIGINT received, shutting down gracefully');
+  reconciler.stop();
   server.close(() => {
     db.close();
     process.exit(0);

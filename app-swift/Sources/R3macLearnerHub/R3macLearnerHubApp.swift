@@ -30,6 +30,7 @@ final class HubStore: ObservableObject {
     @Published private(set) var manifestStore = ManifestStore()
     @Published private(set) var checkStore = CheckStore()
     @Published private(set) var installStore = InstallStore()
+    @Published private(set) var billingStore = BillingStore()
 
     // MARK: Helpers ------------------------------------------------------------
     var manifest: Manifest?               { manifestStore.manifest }
@@ -74,6 +75,20 @@ final class HubStore: ObservableObject {
         if let url = URL(string: "https://wa.me/27620460983?text=\(encoded)") {
             NSWorkspace.shared.open(url)
         }
+    }
+
+    // MARK: Billing helpers ---------------------------------------------------
+
+    func loadPaymentProviders() async {
+        await billingStore.loadProviders()
+    }
+
+    func startCheckout(tier: String, email: String? = nil) async {
+        await billingStore.startCheckout(tier: tier, email: email)
+    }
+
+    func refreshBillingStatus() async {
+        await billingStore.refreshEntitlements()
     }
 }
 
@@ -1080,38 +1095,78 @@ struct MainWorkspaceView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Billing & Value").font(.largeTitle.bold())
-                    Text("Machine value calculation and tier pricing")
+                    Text("Choose a tier, pay through a hosted provider, then refresh your status")
                         .foregroundColor(.secondary)
                 }
                 Spacer()
+                Button {
+                    Task { await store.loadPaymentProviders() }
+                } label: {
+                    if store.billingStore.isLoadingProviders {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label("Refresh Providers", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .tint(cyan)
+                .disabled(store.billingStore.isLoadingProviders)
             }
 
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Current Tier").font(.headline)
-                    ResultRow(label: "Tier", value: store.selectedTier.title)
-                    ResultRow(label: "Price", value: store.selectedTier.priceLabel)
-                    ResultRow(label: "Unlocked Apps", value: "\(store.selectedTier.unlockedAppIDs.count)")
+            // Subscription status / return screen
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Subscription Status").font(.headline)
+                    Spacer()
+                    Label(store.billingStore.subscriptionStatus.rawValue,
+                          systemImage: store.billingStore.hasActiveEntitlement ? "checkmark.seal.fill" : "seal")
+                        .font(.caption.bold())
+                        .foregroundColor(store.billingStore.hasActiveEntitlement ? .green : .secondary)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(store.billingStore.hasActiveEntitlement ? Color.green.opacity(0.15) : Color.white.opacity(0.06))
+                        .clipShape(Capsule())
                 }
-                .padding()
-                .background(card)
-                .cornerRadius(12)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Value Calculation").font(.headline)
-                    ResultRow(label: "Model", value: store.report.recommendedModel)
-                    ResultRow(label: "Grade", value: store.report.grade)
-                    ResultRow(label: "Machine Grade", value: store.report.machineGrade)
-                    ResultRow(label: "Base Value (ZAR)", value: "\(store.report.baseValue)")
-                    ResultRow(label: "Grade Multiplier", value: String(format: "%.1f×", store.report.multiplier))
-                    ResultRow(label: "Adjusted Value (ZAR)", value: "\(store.report.adjustedValue)")
-                    ResultRow(label: "Model ID", value: store.report.modelId)
+                ResultRow(label: "Tier", value: store.billingStore.entitlements?.tier ?? store.selectedTier.title)
+                ResultRow(label: "Provider", value: store.billingStore.entitlements?.provider ?? "—")
+                ResultRow(label: "Unlocked Apps", value: "\(store.billingStore.unlockedAppIDs.count)")
+                Button("Returned from checkout — refresh status") {
+                    Task { await store.refreshBillingStatus() }
                 }
-                .padding()
-                .background(card)
-                .cornerRadius(12)
+                .buttonStyle(.borderedProminent)
+                .tint(cyan)
             }
+            .padding()
+            .background(card)
+            .cornerRadius(12)
 
+            // Provider availability (offline / unavailable handling)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Payment Providers").font(.headline)
+                if store.billingStore.availableProviders.isEmpty {
+                    Text("No providers configured yet — tap Refresh Providers. Checkout will be unavailable until the control plane is running.")
+                        .font(.caption).foregroundColor(amber)
+                } else {
+                    ForEach(store.billingStore.availableProviders) { provider in
+                        HStack {
+                            Image(systemName: provider.symbol).foregroundColor(cyan)
+                            Text(provider.displayName).font(.subheadline)
+                            Spacer()
+                            Image(systemName: store.billingStore.selectedProvider == provider ? "largecircle.fill.circle" : "circle")
+                                .foregroundColor(cyan)
+                        }
+                        .padding(8)
+                        .background(store.billingStore.selectedProvider == provider ? cyan.opacity(0.08) : Color.clear)
+                        .cornerRadius(8)
+                        .contentShape(Rectangle())
+                        .onTapGesture { store.billingStore.selectedProvider = provider }
+                    }
+                }
+            }
+            .padding()
+            .background(card)
+            .cornerRadius(12)
+
+            // Tier selection + checkout
             VStack(alignment: .leading, spacing: 12) {
                 Text("Tier Upgrades").font(.headline)
                 ForEach(SubscriptionTier.allCases) { tier in
@@ -1132,15 +1187,54 @@ struct MainWorkspaceView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Button("Upgrade Tier") {
-                    store.openWhatsApp(tag: "UPGRADE_\(store.selectedTier.rawValue.uppercased())")
+
+                if store.billingStore.isCreatingCheckout {
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text(store.billingStore.checkoutLoadingMessage).font(.caption).foregroundColor(.secondary)
+                    }
+                }
+
+                Button {
+                    Task { await store.startCheckout(tier: store.selectedTier.rawValue) }
+                } label: {
+                    Label("Checkout with \(store.billingStore.selectedProvider.displayName)",
+                          systemImage: "safari.fill")
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(cyan)
-                .frame(maxWidth: .infinity)
+                .disabled(store.billingStore.isCreatingCheckout || store.billingStore.availableProviders.isEmpty)
+
+                if let error = store.billingStore.lastError {
+                    Text(error).font(.caption).foregroundColor(.red)
+                }
+                Text("No card details are collected in the app — payment happens on the provider's secure hosted page.")
+                    .font(.caption2).foregroundColor(.secondary)
             }
+            .padding()
+            .background(card)
+            .cornerRadius(12)
+
+            // Machine value calculation (unchanged)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Value Calculation").font(.headline)
+                ResultRow(label: "Model", value: store.report.recommendedModel)
+                ResultRow(label: "Grade", value: store.report.grade)
+                ResultRow(label: "Machine Grade", value: store.report.machineGrade)
+                ResultRow(label: "Base Value (ZAR)", value: "\(store.report.baseValue)")
+                ResultRow(label: "Grade Multiplier", value: String(format: "%.1f×", store.report.multiplier))
+                ResultRow(label: "Adjusted Value (ZAR)", value: "\(store.report.adjustedValue)")
+                ResultRow(label: "Model ID", value: store.report.modelId)
+            }
+            .padding()
+            .background(card)
+            .cornerRadius(12)
 
             Spacer()
+        }
+        .task {
+            await store.loadPaymentProviders()
         }
     }
 

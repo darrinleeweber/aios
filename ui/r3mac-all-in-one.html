@@ -646,45 +646,55 @@
     </div>
   </footer>
 
+  <!-- Auto-generated manifest bindings (single source of truth). Loaded before main script. -->
+  <script src="r3mac-manifest.js"></script>
   <script>
-    const APPS = [
-      { id: 'study', name: 'Study', sub: 'Flashcards & Notes', biz: 'Learning modules', icon: '📖' },
-      { id: 'write', name: 'Write', sub: 'Drafting & editing', biz: 'Editor & Notes', icon: '✍️' },
-      { id: 'research', name: 'Research', sub: 'Sources & Insights', biz: 'Knowledge lookup', icon: '🔍' },
-      { id: 'revise', name: 'Revise', sub: 'Improve & Feedback', biz: 'Review & edit', icon: '🔄' },
-      { id: 'create', name: 'Create', sub: 'Generate Content', biz: 'Content generator', icon: '✨' },
-      { id: 'gimp', name: 'GIMP', sub: 'Image Editor', biz: 'Image editor', icon: '🖼️' },
-      { id: 'krita', name: 'Krita', sub: 'Digital Painting', biz: 'Digital painting', icon: '🎨' },
-      { id: 'workflows', name: 'AI Workflows', sub: 'Advanced AI Pipelines', biz: 'Automations & pipelines', icon: '🧬' },
-      { id: 'zoho', name: 'Zoho Books', sub: 'Finance & invoices', biz: 'Finance & invoices', icon: '📒' },
-      { id: 'admin', name: 'Admin Panel', sub: 'Users, roles & permissions', biz: 'Users, roles & permissions', icon: '🛡️' }
+    // Derive APPS and TIERS from the canonical manifest (scripts/r3mac_manifest.json).
+    // Fallback values are used only if the generated binding file is missing.
+    const MANIFEST = window.R3MAC_MANIFEST || null;
+    const FALLBACK_APPS = [
+      { id: 'study', name: 'Study', subtitle: 'Flashcards & Notes', business_subtitle: 'Learning modules', icon: 'book' },
+      { id: 'write', name: 'Write', subtitle: 'Drafting & editing', business_subtitle: 'Editor & Notes', icon: 'edit' },
+      { id: 'research', name: 'Research', subtitle: 'Sources & Insights', business_subtitle: 'Knowledge lookup', icon: 'search' },
+      { id: 'revise', name: 'Revise', subtitle: 'Improve & Feedback', business_subtitle: 'Review & edit', icon: 'refresh' },
+      { id: 'create', name: 'Create', subtitle: 'Generate Content', business_subtitle: 'Content generator', icon: 'sparkles' },
+      { id: 'gimp', name: 'GIMP', subtitle: 'Image Editor', business_subtitle: 'Image editor', icon: 'image' },
+      { id: 'krita', name: 'Krita', subtitle: 'Digital Painting', business_subtitle: 'Digital painting', icon: 'brush' },
+      { id: 'workflows', name: 'AI Workflows', subtitle: 'Advanced AI Pipelines', business_subtitle: 'Automations & pipelines', icon: 'workflow' },
+      { id: 'zoho', name: 'Zoho Books', subtitle: 'Finance & invoices', business_subtitle: 'Finance & invoices', icon: 'ledger' },
+      { id: 'admin', name: 'Admin Panel', subtitle: 'Users, roles & permissions', business_subtitle: 'Users, roles & permissions', icon: 'shield' }
     ];
-
-    const TIERS = {
-      free: {
-        label: 'Free', price: 'R0 / month', desc: 'Basic access to Study, Write & Check',
-        unlocked: ['study', 'write', 'check']
-      },
-      student: {
-        label: 'Student', price: 'R99 / month', desc: 'Basic access to Study, Write, Research, Revise & Create',
-        unlocked: ['study', 'write', 'research', 'revise', 'create']
-      },
-      personal: {
-        label: 'Personal', price: 'R249 / month', rec: 'Recommended',
-        desc: 'Access all core apps + GIMP, Krita & AI Workflows',
-        unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows']
-      },
-      business: {
-        label: 'Business', price: 'R499 / month',
-        desc: 'Full workstation + Zoho Books & Admin Panel',
-        unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin']
-      },
-      agency: {
-        label: 'Agency / Server', price: 'R1499 / month',
-        desc: 'Multi-Mac cluster & agency-r3mac.node management',
-        unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin']
-      }
+    const ICON_EMOJI = {
+      book: '📖', edit: '✍️', search: '🔍', refresh: '🔄', sparkles: '✨',
+      image: '🖼️', brush: '🎨', workflow: '🧬', ledger: '📒', shield: '🛡️'
     };
+
+    const APPS = (MANIFEST && MANIFEST.apps ? MANIFEST.apps : FALLBACK_APPS).map(a => ({
+      id: a.id,
+      name: a.name,
+      sub: a.subtitle,
+      biz: a.business_subtitle,
+      icon: ICON_EMOJI[a.icon] || '📦',
+      minTier: a.min_tier
+    }));
+
+    const TIERS = {};
+    if (MANIFEST && MANIFEST.tiers) {
+      Object.entries(MANIFEST.tiers).forEach(([key, t]) => {
+        TIERS[key] = {
+          label: t.label,
+          price: t.price_label,
+          desc: t.description,
+          rec: t.recommended ? 'Recommended' : undefined,
+          unlocked: t.tiles_unlocked || []
+        };
+      });
+    } else {
+      TIERS.student = { label: 'Student', price: 'Free / One-Time Setup', desc: 'Basic access to Study, Write, Research, Revise & Create', unlocked: ['study', 'write', 'research', 'revise', 'create'] };
+      TIERS.personal = { label: 'Personal', price: 'R249 / month', desc: 'Access all core apps + GIMP, Krita & AI Workflows', unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows'] };
+      TIERS.business = { label: 'Business', price: 'R499 / month', desc: 'Full workstation + Zoho Books, Admin Panel & Proxmox-ready', unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin'] };
+      TIERS.agency = { label: 'Agency / Server', price: 'Custom Fleet', desc: 'Multi-Mac management & agency-r3mac.node cluster', unlocked: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin'] };
+    }
 
     // ZAR pricing from grade-value subcommand (Go engine)
     const ENGINE_URL = 'http://127.0.0.1:11434';

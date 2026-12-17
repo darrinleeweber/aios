@@ -1,16 +1,17 @@
 /**
  * Paystack Webhook Handler - r3mac Control Plane
- * 
+ *
  * Handles Paystack payment webhooks for ZAR subscription tiers.
  * Verifies HMAC-SHA512 signatures, processes events idempotently,
- * and updates subscription state.
- * 
+ * and persists subscription state in SQLite.
+ *
  * Security: Rate limiting per IP, HMAC-SHA512 signature verification,
- * idempotent event processing.
+ * idempotent event processing via persistent webhook-event records.
  */
 
 import * as crypto from 'node:crypto';
 import type { Request, Response } from 'express';
+import { DatabaseManager } from '../db/index';
 
 // Tier mapping from Paystack plan codes to r3mac tiers
 const PLAN_TO_TIER: Record<string, 'student' | 'personal' | 'business' | 'agency'> = {
@@ -25,24 +26,38 @@ const TIER_PRICES_ZAR: Record<string, number> = {
   student: 9900,      // R99.00
   personal: 24900,    // R249.00
   business: 49900,    // R499.00
-  agency: 149900,     // R1499.00
+  agency: 149900,     // R1,499.00
 };
 
-// In-memory event deduplication store (use Redis in production)
-const processedEvents = new Set<string>();
-
 // Rate limiting store: IP -> { count, resetTime }
-// In production, use Redis with EXPIRE for distributed rate limiting
+// Ephemeral by design — resets on restart is acceptable for rate limiting.
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
 
 // Rate limit configuration
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
 const RATE_LIMIT_MAX_REQUESTS = 30;     // 30 requests per minute per IP
 
-// Exported for testing: reset in-memory stores between tests
+// Lazy-initialized database. Keeping this lazy avoids opening a DB handle at
+// module load time in test contexts where the data directory may not exist.
+let dbInstance: DatabaseManager | null = null;
+
+function getDb(): DatabaseManager {
+  if (!dbInstance) {
+    const dbPath = process.env.DATABASE_PATH || './data/r3mac-control-plane.db';
+    dbInstance = new DatabaseManager(dbPath);
+  }
+  return dbInstance;
+}
+
+// Exported for testing: resets rate-limit state and clears Paystack webhook
+// event records so the same event IDs can be reprocessed across tests.
 export function resetStoresForTesting() {
-  processedEvents.clear();
   rateLimitStore.clear();
+  try {
+    getDb().getDb().prepare(`DELETE FROM webhook_events WHERE provider = 'paystack'`).run();
+  } catch {
+    // Table may not exist in some test contexts — safe to ignore.
+  }
 }
 
 /**
@@ -67,13 +82,12 @@ function checkRateLimit(ip: string): boolean {
   const record = rateLimitStore.get(ip);
 
   if (!record || now > record.resetTime) {
-    // First request or window expired
     rateLimitStore.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS });
     return true;
   }
 
   if (record.count >= RATE_LIMIT_MAX_REQUESTS) {
-    return false; // Rate limited
+    return false;
   }
 
   record.count++;
@@ -81,7 +95,7 @@ function checkRateLimit(ip: string): boolean {
 }
 
 /**
- * Verify Paystack webhook signature using HMAC-SHA512
+ * Verify Paystack webhook signature using HMAC-SHA512 with constant-time compare.
  */
 function verifySignature(secret: string, signature: string, rawBody: Buffer): boolean {
   const expected = crypto.createHmac('sha512', secret).update(rawBody).digest('hex');
@@ -92,34 +106,79 @@ function verifySignature(secret: string, signature: string, rawBody: Buffer): bo
 }
 
 /**
- * Extract tier from Paystack webhook event
+ * Extract tier from Paystack webhook event (plan code first, then metadata).
  */
 function resolveTier(event: any): 'student' | 'personal' | 'business' | 'agency' | undefined {
   const data = event.data ?? {};
-  
-  // Try plan code first
+
   const planCode: string | undefined = data.plan?.plan_code;
   if (planCode && PLAN_TO_TIER[planCode]) {
     return PLAN_TO_TIER[planCode];
   }
-  
-  // Fall back to custom metadata field
+
   const metaFields: Array<{ variable_name: string; value: string }> =
     data.metadata?.custom_fields ?? [];
   const metaTier = metaFields.find((f) => f.variable_name === 'r3mac_tier')?.value;
   if (metaTier && ['student', 'personal', 'business', 'agency'].includes(metaTier)) {
     return metaTier as 'student' | 'personal' | 'business' | 'agency';
   }
-  
+
   return undefined;
 }
 
 /**
- * Paystack webhook handler
- * 
- * Handles payment events from Paystack and updates subscription state.
- * All events are idempotent - deduplicated by event ID.
- * Rate limited per IP to prevent abuse.
+ * Activate or renew a subscription. Uses the ID returned by createSubscription
+ * directly — a newly created subscription has status 'pending' and would not be
+ * found by getActiveSubscriptionByCustomer().
+ */
+function activateSubscription(
+  db: DatabaseManager,
+  email: string,
+  tier: 'student' | 'personal' | 'business' | 'agency',
+  reference: string | undefined,
+  paidAt: string | undefined
+): void {
+  const customer = db.findOrCreateCustomer(email, undefined);
+  const existingSub = db.getActiveSubscriptionByCustomer(customer.id);
+  if (existingSub) {
+    db.updateSubscription(existingSub.id, {
+      status: 'active',
+      tier,
+      provider: 'paystack',
+      provider_subscription_id: reference,
+      current_period_end: paidAt || null,
+    });
+  } else {
+    const newSub = db.createSubscription(customer.id, tier, 'paystack');
+    db.updateSubscription(newSub.id, {
+      status: 'active',
+      provider_subscription_id: reference,
+      current_period_end: paidAt || null,
+    });
+  }
+}
+
+/**
+ * Update a customer's active subscription by email.
+ */
+function updateSubscriptionByEmail(
+  db: DatabaseManager,
+  email: string,
+  updates: { status?: 'cancelled' | 'past_due'; cancel_at_period_end?: number }
+): void {
+  const customer = db.getCustomerByEmail(email);
+  if (!customer) return;
+  const sub = db.getActiveSubscriptionByCustomer(customer.id);
+  if (sub) {
+    db.updateSubscription(sub.id, {
+      status: updates.status,
+      cancel_at_period_end: updates.cancel_at_period_end ?? 0,
+    });
+  }
+}
+
+/**
+ * Paystack webhook handler.
  */
 export async function handlePaystackWebhook(req: Request, res: Response) {
   // Rate limiting check
@@ -130,7 +189,6 @@ export async function handlePaystackWebhook(req: Request, res: Response) {
   }
 
   const secret = process.env.PAYSTACK_SECRET_KEY;
-  
   if (!secret) {
     console.error('PAYSTACK_SECRET_KEY not configured');
     return res.status(500).json({ error: 'Server configuration error' });
@@ -139,7 +197,6 @@ export async function handlePaystackWebhook(req: Request, res: Response) {
   const signature = req.header('x-paystack-signature');
   const rawBody = (req as Request & { rawBody?: Buffer }).rawBody ?? Buffer.from(JSON.stringify(req.body));
 
-  // Verify HMAC-SHA512 signature
   if (!signature || !verifySignature(secret, signature, rawBody)) {
     console.warn('Invalid Paystack signature');
     return res.status(401).json({ error: 'Invalid signature' });
@@ -149,87 +206,81 @@ export async function handlePaystackWebhook(req: Request, res: Response) {
   const eventType: string = event.event;
   const eventId: string = event.event_id || event.id || '';
 
-  // Idempotency: skip already-processed events
-  if (processedEvents.has(eventId)) {
-    console.log(`Duplicate event ignored: ${eventId}`);
-    return res.status(200).json({ received: true, duplicate: true });
+  // Idempotency: persistent dedup via the webhook_events table
+  let db: DatabaseManager;
+  try {
+    db = getDb();
+    if (db.isWebhookEventProcessed('paystack', eventId)) {
+      console.log(`Duplicate event ignored: ${eventId}`);
+      return res.status(200).json({ received: true, duplicate: true });
+    }
+    if (!db.recordWebhookEvent('paystack', eventId, JSON.stringify(event))) {
+      // Another process recorded the same event concurrently.
+      return res.status(200).json({ received: true, duplicate: true });
+    }
+  } catch (dbError) {
+    console.error('Database error during webhook dedup:', dbError);
+    return res.status(500).json({ error: 'Database error' });
   }
-
-  // Mark event as processed
-  processedEvents.add(eventId);
 
   const data = event.data ?? {};
   const resolvedTier = resolveTier(event);
   const customerEmail: string | undefined = data.customer?.email;
   const reference: string | undefined = data.reference;
+  const paidAt: string | undefined = data.paid_at;
   const amount: number | undefined = data.amount; // in kobo
 
   console.log('Paystack webhook received:', {
-    event: eventType,
-    eventId,
-    customerEmail,
-    resolvedTier,
-    reference,
-    amount,
+    event: eventType, eventId, customerEmail, resolvedTier, reference, amount,
   });
 
   try {
     switch (eventType) {
       case 'charge.success':
-        // Payment successful - activate or renew subscription
         if (resolvedTier && customerEmail) {
           console.log('Activate subscription:', {
-            customerEmail,
-            tier: resolvedTier,
-            amountZAR: amount ? amount / 100 : undefined,
-            reference,
+            customerEmail, tier: resolvedTier,
+            amountZAR: amount ? amount / 100 : undefined, reference,
           });
-          // TODO: Update subscription in database
-          // await db.subscriptions.upsert({ email: customerEmail, tier: resolvedTier, status: 'active' });
+          activateSubscription(db, customerEmail, resolvedTier, reference, paidAt);
         }
         break;
 
       case 'subscription.create':
-        // New subscription created
         if (resolvedTier && customerEmail) {
-          console.log('Subscription created:', {
-            customerEmail,
-            tier: resolvedTier,
-            reference,
-          });
-          // TODO: Create subscription record
+          console.log('Subscription created:', { customerEmail, tier: resolvedTier, reference });
+          activateSubscription(db, customerEmail, resolvedTier, reference, paidAt);
         }
         break;
 
       case 'subscription.not_renew':
-        // Subscription will not renew
         console.log('Subscription non-renewal:', {
-          customerEmail,
-          subscriptionCode: data.subscription?.subscription_code,
-          reference,
+          customerEmail, subscriptionCode: data.subscription?.subscription_code, reference,
         });
-        // TODO: Mark subscription for non-renewal
+        if (customerEmail) {
+          updateSubscriptionByEmail(db, customerEmail, {
+            status: 'cancelled', cancel_at_period_end: 1,
+          });
+        }
         break;
 
       case 'subscription.disable':
-        // Subscription disabled (cancelled)
         console.log('Subscription disabled:', {
-          customerEmail,
-          subscriptionCode: data.subscription?.subscription_code,
-          reference,
+          customerEmail, subscriptionCode: data.subscription?.subscription_code, reference,
         });
-        // TODO: Mark subscription as cancelled
+        if (customerEmail) {
+          updateSubscriptionByEmail(db, customerEmail, { status: 'cancelled' });
+        }
         break;
 
       case 'invoice.payment_failed':
-        // Payment failed - mark as past_due
         console.log('Payment failed:', {
-          customerEmail,
-          subscriptionCode: data.subscription?.subscription_code,
-          invoiceId: data.invoice?.id,
-          reference,
+          customerEmail, subscriptionCode: data.subscription?.subscription_code,
+          invoiceId: data.invoice?.id, reference,
         });
-        // TODO: Mark subscription as past_due, start grace period
+        if (customerEmail) {
+          updateSubscriptionByEmail(db, customerEmail, { status: 'past_due' });
+        }
         break;
 
       default:

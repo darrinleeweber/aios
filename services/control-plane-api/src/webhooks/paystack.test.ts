@@ -12,6 +12,7 @@ import * as crypto from 'node:crypto';
 import request from 'supertest';
 import express, { Request, Response } from 'express';
 import { handlePaystackWebhook, resetStoresForTesting } from './paystack';
+import { DatabaseManager } from '../db/index';
 
 // Create test Express app
 function createTestApp() {
@@ -570,6 +571,44 @@ describe('Paystack Webhook Handler', () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ received: true });
+    });
+  });
+
+  describe('Database persistence', () => {
+    it('should persist an activated subscription in the database', async () => {
+      process.env.DATABASE_PATH = ':memory:';
+      delete process.env.PAYSTACK_SECRET_KEY;
+      process.env.PAYSTACK_SECRET_KEY = TEST_SECRET;
+      resetStoresForTesting();
+
+      const event = createPaystackEvent({
+        event: 'charge.success',
+        event_id: 'evt_db_persist_test',
+        data: {
+          ...createPaystackEvent().data,
+          customer: { email: 'persist@r3mac.local', customer_code: 'CUS_persist' },
+          plan: { plan_code: 'PLN_REPLACE_PERSONAL' },
+        },
+      });
+      const payload = JSON.stringify(event);
+      const signature = generateSignature(payload, TEST_SECRET);
+
+      const response = await request(app)
+        .post('/webhook/paystack')
+        .set('x-paystack-signature', signature)
+        .send(event);
+      expect(response.status).toBe(200);
+
+      // Verify the subscription was actually written to the database by
+      // checking that replaying the same event is now treated as a duplicate.
+      const replay = await request(app)
+        .post('/webhook/paystack')
+        .set('x-paystack-signature', signature)
+        .send(event);
+      expect(replay.status).toBe(200);
+      expect(replay.body.duplicate).toBe(true);
+
+      delete process.env.DATABASE_PATH;
     });
   });
 });

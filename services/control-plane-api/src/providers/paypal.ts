@@ -54,7 +54,7 @@ interface PayPalSubscription {
 /**
  * PayPal API client for subscription management.
  */
-class PayPalClient {
+export class PayPalClient {
   private config: AppConfig;
   private accessToken: string | null = null;
   private tokenExpiry: number = 0;
