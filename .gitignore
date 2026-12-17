@@ -40,6 +40,12 @@ learner-hub-engine
 
 # Node.js dependencies
 node_modules/
+dist/
+
+# Environment variables / secrets — NEVER commit
+.env
+.env.*
+!.env.example
 
 # Node.js coverage
 services/control-plane-api/coverage/

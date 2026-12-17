@@ -1,0 +1,128 @@
+# OpenCode Agent Configuration — r3mac AIOS v3.2.0
+# Validated by: scripts/validate_agent_config.py
+version: "3.2.0"
+
+agent:
+  name: r3mac-orchestrator
+  description: >
+    Primary OpenCode orchestrator for the r3mac AIOS monorepo. Coordinates
+    hardware grading, manifest synchronization, official installs, Harness²
+    self-healing repair, workspace rendering, billing/entitlement sync,
+    Proxmox server routing, binding codegen, CI verification, and industry
+    pack overlays across macOS, Linux, and bare-metal Pithos CORE nodes.
+
+  skills:
+    - id: r3mac.telemetry.grade
+      name: Telemetry Grading
+      description: >
+        Evaluates hardware capabilities (sysctl, RAM, disk, tokens/sec).
+        Outputs Grade enum (Pass/Lite/Fail) and metrics JSON.
+    - id: r3mac.manifest.sync
+      name: Manifest Sync
+      description: >
+        Synchronizes r3mac_manifest.json across cloud and local storage.
+        Outputs validated manifest state and 7-day cache status.
+    - id: r3mac.install.official
+      name: Official Install
+      description: >
+        Downloads official binaries (Ollama, GIMP, Krita, Zoho Books).
+        Outputs install verification log and Gatekeeper notes.
+    - id: r3mac.harness.repair
+      name: Harness Repair
+      description: >
+        Executes the Harness² Propose–Probe–Compose self-healing repair cycle.
+        Outputs repair recipe, SQLite log entry, and fleet promotion.
+    - id: r3mac.workspace.render
+      name: Workspace Render
+      description: >
+        Renders active and locked workspace tiles based on tier.
+        Outputs active layout JSON and WhatsApp deep-link tags.
+    - id: r3mac.billing.sync
+      name: Billing Sync
+      description: >
+        Interacts with Paystack/Yoco/PayPal adapters and the SQLite DB.
+        Outputs updated entitlement records and webhook ACKs.
+    - id: r3mac.proxmox.manage
+      name: Proxmox Manage
+      description: >
+        Manages workload routing to Proxmox VE server nodes.
+        Outputs routing decision and hypervisor health metrics.
+    - id: r3mac.codegen.bindings
+      name: Codegen Bindings
+      description: >
+        Runs the binding generator for Swift and TypeScript manifest types.
+        Outputs regenerated ManifestGenerated.swift and r3mac-manifest.ts.
+    - id: r3mac.ci.verify
+      name: CI Verify
+      description: >
+        Executes the full multi-stack verification gate across targets.
+        Outputs verification pass/fail status and test coverage.
+    - id: r3mac.industry.pack
+      name: Industry Pack
+      description: >
+        Merges industry-specific overlays onto the base manifest.
+        Outputs merged overlay JSON and custom policy limits.
+
+  mcps:
+    - name: filesystem
+      type: local
+      purpose: Read and write manifest, SQLite DB, and generated bindings
+    - name: shell
+      type: local
+      purpose: Run Go, Swift, Node, and shell build/test commands
+    - name: git
+      type: local
+      purpose: Version control, branching, commits, and pull requests
+    - name: sqlite
+      type: database
+      purpose: Persist customers, subscriptions, webhook events, and entitlements
+      endpoint: ./data/r3mac-control-plane.db
+    - name: http
+      type: network
+      purpose: Control-plane API and provider webhook communication
+      endpoint: http://localhost:3000
+    - name: ollama
+      type: inference
+      purpose: Local model inference and health checks
+      endpoint: http://localhost:11434
+    - name: proxmox
+      type: hypervisor
+      purpose: Server AI offload and fleet workload routing
+      endpoint: http://192.168.1.101:11434
+    - name: google-drive
+      type: storage
+      purpose: Primary manifest storage and 7-day offline cache source
+    - name: mega
+      type: storage
+      purpose: Secondary manifest backup storage
+    - name: paystack
+      type: payment
+      purpose: ZAR payment webhook verification and subscription events
+    - name: whatsapp-business
+      type: messaging
+      purpose: Tier upgrade deep-links and support contact
+
+  policies:
+    - id: official-downloads-only
+      enforce: true
+      rule: Only download software and model artifacts from verified official developer endpoints; never use unverified or cracked installers.
+    - id: deposit-enforcement
+      enforce: pre-bench
+      rule: Collect a 70% hardware deposit and 100% software deposit before starting bench diagnostics or repair work.
+    - id: 7-day-offline-cache
+      enforce: true
+      rule: Fall back to the local cached manifest for up to 7 days when offline.
+      ttl_days: 7
+
+  manifest_config:
+    base_manifest: scripts/r3mac_manifest.json
+    schema_manifest: scripts/r3mac_manifest.schema.json
+    binding_generator: scripts/generate_manifest_bindings.py
+    supported_industry_packs:
+      - Creative
+      - Education
+      - SME / Professional
+      - Healthcare
+      - Government / NGO
+      - Repair Ops
+      - Startup
