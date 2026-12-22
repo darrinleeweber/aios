@@ -1,5 +1,13 @@
 # OpenCode Agent Configuration — r3mac AIOS v3.2.0
 # Validated by: scripts/validate_agent_config.py
+#
+# NOTE ON MCP NAMESPACES (two distinct catalogs, intentionally separate):
+#   - `agent.mcps` below = RUNTIME / INFRASTRUCTURE MCP bindings used by the
+#     r3mac orchestrator agent (filesystem, shell, git, sqlite, http, ...).
+#   - `scripts/r3mac_manifest.json` -> `mcp_servers` = TIER-GATED AGENT
+#     CAPABILITY catalog (@agentmemory/mcp, ai-memory, agent-desktop, ...),
+#     provisioned into opencode.json by scripts/setup_r3mac_env.sh.
+# The two namespaces have zero overlap by design.
 version: "3.2.0"
 
 agent:

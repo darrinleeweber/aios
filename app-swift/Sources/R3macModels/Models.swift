@@ -305,14 +305,38 @@ public enum SubscriptionTier: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// All tile IDs in the canonical v3.2.0 manifest (12 apps).
+    public static let allTileIDs: Set<String> = [
+        "study", "write", "research", "revise", "create",
+        "gimp", "krita", "workflows",
+        "zoho", "invoices", "clients", "admin"
+    ]
+
+    /// Fallback entitlements matching scripts/r3mac_manifest.json when no
+    /// decoded manifest is available. Prefer `unlockedAppIDs(from:)` when a
+    /// Manifest is loaded so tier entitlements stay manifest-driven.
     public var unlockedAppIDs: Set<String> {
+        defaultUnlockedAppIDs(from: nil)
+    }
+
+    /// Derive unlocked tile IDs from the canonical manifest's
+    /// `tiers[tier].tiles_unlocked` field, falling back to manifest-aligned
+    /// defaults if no manifest is provided.
+    public func unlockedAppIDs(from manifest: Manifest?) -> Set<String> {
+        if let spec = manifest?.tiers[rawValue]?.tilesUnlocked {
+            return Set(spec)
+        }
+        return defaultUnlockedAppIDs(from: manifest)
+    }
+
+    private func defaultUnlockedAppIDs(from manifest: Manifest?) -> Set<String> {
         switch self {
         case .student:
             return ["study", "write", "research", "revise", "create"]
         case .personal:
             return ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows"]
         case .business, .agency:
-            return ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows", "zoho", "admin"]
+            return Self.allTileIDs
         }
     }
 }

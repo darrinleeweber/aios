@@ -151,6 +151,18 @@ describe('billingRouter', () => {
       expect(res.body.error).toBe('customerEmail is required for PayPal');
     });
 
+    it('should reject non-billable tiers (Free Student / Custom Fleet Agency)', async () => {
+      for (const tier of ['student', 'agency']) {
+        const res = await request(app)
+          .post('/api/billing/checkout')
+          .send({ tier, provider: 'yoco' });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toBe('Tier is not available via hosted checkout');
+        expect(res.body.tier).toBe(tier);
+        expect(res.body.price_label).toBeTruthy();
+      }
+    });
+
     it('should return 500 when checkout creation fails', async () => {
       global.fetch = jest.fn().mockResolvedValue(errResponse(400, 'bad request'));
       const res = await request(app)
@@ -196,6 +208,14 @@ describe('billingRouter', () => {
       expect(res.body.approvalUrl).toBe('https://paypal.com/approve');
       expect(res.body.subscriptionId).toBe('sub_1');
       expect(res.body.customerEmail).toBe('a@b.com');
+    });
+
+    it('should reject non-billable tiers on paypal/subscription', async () => {
+      const res = await request(app)
+        .post('/api/billing/paypal/subscription')
+        .send({ tier: 'student', customerEmail: 'a@b.com' });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('Tier is not available via hosted checkout');
     });
 
     it('should return 500 on error', async () => {

@@ -264,7 +264,8 @@ struct MainWorkspaceView: View {
             HStack(alignment: .top, spacing: 20) {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Apps").font(.title3.bold())
-                    let unlocked = LearnerAppTile.catalog.filter { store.selectedTier.unlockedAppIDs.contains($0.id) }
+                    let unlockedIDs = store.selectedTier.unlockedAppIDs(from: store.manifest)
+                    let unlocked = store.appCatalog.filter { unlockedIDs.contains($0.id) }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                         ForEach(unlocked) { item in
                             Button {
@@ -305,7 +306,7 @@ struct MainWorkspaceView: View {
                         }
                     }
 
-                    let locked = LearnerAppTile.catalog.filter { !store.selectedTier.unlockedAppIDs.contains($0.id) }
+                    let locked = store.appCatalog.filter { !unlockedIDs.contains($0.id) }
                     if !locked.isEmpty {
                         Text("Locked Apps").font(.title3.bold()).padding(.top, 6)
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {

@@ -7,6 +7,7 @@
 
 import { DatabaseManager } from '../db/index';
 import { AppConfig } from '../config';
+import { getTierAmountZAR } from '../services/pricing';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 
@@ -378,8 +379,9 @@ export async function createPayPalSubscription(
   // Ensure product exists
   const productId = await client.getOrCreateProduct('r3mac-learner-hub');
 
-  // Get ZAR amount for tier
-  const amountZAR = getPayPalAmountZAR(tier);
+  // Amount is always derived server-side from the canonical manifest.
+  // Non-billable tiers (Free / Custom Fleet) throw before any API call.
+  const amountZAR = getTierAmountZAR(tier);
 
   // Ensure plan exists
   const planId = await client.getOrCreatePlan(productId, tier, amountZAR);
@@ -391,19 +393,6 @@ export async function createPayPalSubscription(
     `${config.baseUrl}/api/billing/paypal/return`,
     `${config.baseUrl}/api/billing/paypal/cancel`
   );
-}
-
-/**
- * Get PayPal amount in ZAR for a tier.
- */
-function getPayPalAmountZAR(tier: string): number {
-  const tierAmounts: Record<string, number> = {
-    student: 99.00,
-    personal: 249.00,
-    business: 499.00,
-    agency: 1499.00,
-  };
-  return tierAmounts[tier] || 0;
 }
 
 /**

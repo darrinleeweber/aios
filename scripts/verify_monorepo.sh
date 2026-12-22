@@ -43,9 +43,13 @@ echo "  ✓ Swift (ManifestGenerated.swift) and TS (r3mac-manifest.ts) in sync."
 
 # 5. Universal macOS Build Verification
 echo -e "\n[5/5] Compiling Universal macOS DMG Package..."
+echo -e "\n[5/5] Building SwiftUI Release Bundle..."
+cd "${MONOREPO_ROOT}/app-swift"
+swift build -c release
+echo "  ✓ SwiftUI Release build complete."
 cd "${MONOREPO_ROOT}"
-npx tauri build --target universal
-echo "  ✓ Tauri v2 universal macOS build complete."
+./scripts/build-release.sh
+echo "  ✓ Release bundle verified."
 
 echo -e "\n======================================================================"
 echo " ✅ All Verification Gate Checks Passed (CI/CD Ready)"

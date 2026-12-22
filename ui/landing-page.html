@@ -1250,7 +1250,7 @@
     <section id="pricing" class="band" aria-labelledby="pricing-title">
       <div class="container">
         <div class="headline-stack">
-          <span class="eyebrow">POPIA Consent-First · ZAR Direct via Capitec</span>
+          <span class="eyebrow">POPIA Consent-First · ZAR via Paystack · Yoco · PayPal</span>
           <h2 id="pricing-title">Clear pricing for every stage of growth.</h2>
           <p class="lede">
             Begin with the free Student Learner tier or provision an entire white-label Agency Proxmox fleet. No hidden token markups, and your hardware stays under your ownership.
@@ -1343,7 +1343,7 @@
                 Test your subscription binding locally before checkout. Your email and optional Mac identifier are stored in your local workspace state only when you give explicit POPIA consent.
               </p>
               <ul class="spec-list" style="margin: 0;">
-                <li><span class="spec-key">Cape Town Node</span><span class="spec-val">ZAR monthly billing · Capitec settlement</span></li>
+                <li><span class="spec-key">Cape Town Node</span><span class="spec-val">ZAR monthly billing · Paystack · Yoco · PayPal</span></li>
                 <li><span class="spec-key">Supported Rails</span><span class="spec-val">Paystack · Yoco · PayPal</span></li>
                 <li><span class="spec-key">Offline Continuity</span><span class="spec-val">7-day signed manifest cache</span></li>
               </ul>
@@ -1363,7 +1363,6 @@
               <div class="control-group">
                 <label for="bind-rail" class="control-label">Payment rail</label>
                 <select id="bind-rail" class="input-field">
-                  <option value="Capitec Direct (ZAR)">Capitec Direct (ZAR)</option>
                   <option value="Paystack (ZAR)">Paystack (ZAR)</option>
                   <option value="Yoco (ZAR)">Yoco (ZAR)</option>
                   <option value="PayPal (USD / GBP / EUR)">PayPal (International)</option>
@@ -1436,7 +1435,7 @@
       audienceKey: `student`,
       industryKey: `education`,
       selectedPlan: `student`,
-      paymentRail: `Capitec Direct (ZAR)`,
+      paymentRail: `Paystack (ZAR)`,
       email: ``,
       macId: ``,
       popiaConsent: false,
@@ -1508,7 +1507,7 @@
           [`Default Model (Lite)`, `llama3.2:3b or Queued Lite Server`],
           [`Project Quota`, `Up to 5 active projects`],
           [`Provisioned Apps`, `Core learning & Write suite`],
-          [`Billing`, `${priceFor(`student`)} ZAR via Capitec / Paystack / Yoco`]
+          [`Billing`, `${priceFor(`student`)} ZAR via Paystack / Yoco / PayPal`]
         ]
       },
       personal: {
@@ -1627,7 +1626,7 @@
       });
       if (audienceConfigs.student && audienceConfigs.student.specs) {
         audienceConfigs.student.specs = audienceConfigs.student.specs.map(
-          ([key, val]) => [key, key === `Billing` ? `${labels.student} ZAR via Capitec / Paystack / Yoco` : val]
+          ([key, val]) => [key, key === `Billing` ? `${labels.student} ZAR via Paystack / Yoco / PayPal` : val]
         );
       }
 
@@ -2140,7 +2139,7 @@
 
       const email = emailEl ? emailEl.value.trim() : ``;
       const macId = macEl && macEl.value.trim() ? macEl.value.trim() : `macbook-unnamed`;
-      const rail = railEl ? railEl.value : `Capitec Direct (ZAR)`;
+      const rail = railEl ? railEl.value : `Paystack (ZAR)`;
       const consented = popiaEl ? popiaEl.checked : false;
 
       if (!email || !email.includes(`@`) || !email.includes(`.`)) {

@@ -8,6 +8,7 @@
 
 import { DatabaseManager } from '../db/index';
 import { AppConfig } from '../config';
+import { getTierAmountKobo } from '../services/pricing';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 
@@ -54,8 +55,9 @@ export async function createYocoCheckout(
     throw new Error('Yoco is not configured');
   }
 
-  // Look up expected ZAR amount from manifest-driven configuration
-  const amountCents = getYocoAmountCents(tier);
+  // Amount is always derived server-side from the canonical manifest.
+  // Non-billable tiers (Free / Custom Fleet) throw before any API call.
+  const amountCents = getTierAmountKobo(tier);
 
   const payload = {
     reference,
@@ -115,20 +117,6 @@ export function verifyYocoSignature(
   }
 
   return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
-}
-
-/**
- * Get Yoco amount in cents for a tier.
- * Amounts come from server-side configuration — never from the client.
- */
-function getYocoAmountCents(tier: string): number {
-  const tierAmounts: Record<string, number> = {
-    student: 9900,      // R99.00
-    personal: 24900,    // R249.00
-    business: 49900,    // R499.00
-    agency: 149900,     // R1,499.00
-  };
-  return tierAmounts[tier] || 0;
 }
 
 /**

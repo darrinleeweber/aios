@@ -23,11 +23,12 @@ Native macOS client (SwiftUI) + local hardware/manifest grading engine (Go) + un
 ## Conventions & Rules
 - Keep `scripts/r3mac_manifest.json` as the single source of truth for tiers, locked apps, pricing, model IDs, grading rules, `health_rules`, `repair_actions`, `mcp_servers`, and `agent_skills`.
 - OpenCode MCP config (`opencode.json`) is generated from manifest `mcp_servers` via `scripts/setup_r3mac_env.sh`; do not hand-edit MCP entries independently.
+- Two distinct MCP namespaces: `opencode.agent.yaml` `agent.mcps` = runtime/infrastructure bindings (11); `scripts/r3mac_manifest.json` `mcp_servers` = tier-gated agent capability catalog (5) driving `opencode.json`. They do not overlap by design.
 - Every UI state must handle **Pass** (local MLX/llama.cpp), **Lite** (amber banner offloading AI to `agency-r3mac.node` / `http://192.168.1.101:11434`), and **Fail** cleanly.
 - Official software sources only; never add unverified downloads or cracked installers.
 - Always run `go test ./...` and `bash -n scripts/install_script.sh` after modifying Go or shell files.
 
 ## Code Review Workflow
 - **Plannotator** (installed): `plannotator review [DIR]` for local changes, `plannotator review <PR_URL>` for PRs
-- **GitHub CLI** (installed): `~/bin/gh pr create` to open PRs, `~/bin/gh auth login` to authenticate
+- **GitHub CLI** (installed): `gh pr create` to open PRs, `gh auth login` to authenticate (binary at `/Users/darrin/Library/Caches/copilot-desktop-gh-2.103.3/gh` if not on PATH)
 - **CI**: `.github/workflows/build.yml` enforces Go coverage ≥ 80% and runs Paystack webhook tests

@@ -21,14 +21,6 @@ const PLAN_TO_TIER: Record<string, 'student' | 'personal' | 'business' | 'agency
   PLN_REPLACE_AGENCY: 'agency',
 };
 
-// Tier pricing in ZAR (kobo for Paystack - amounts in smallest currency unit)
-const TIER_PRICES_ZAR: Record<string, number> = {
-  student: 9900,      // R99.00
-  personal: 24900,    // R249.00
-  business: 49900,    // R499.00
-  agency: 149900,     // R1,499.00
-};
-
 // Rate limiting store: IP -> { count, resetTime }
 // Ephemeral by design — resets on restart is acceptable for rate limiting.
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();

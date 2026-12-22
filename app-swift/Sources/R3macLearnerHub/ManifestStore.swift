@@ -27,22 +27,24 @@ final class ManifestStore: ObservableObject {
             self.manifest = nil
             self.gradingRules = GradingRules(
                 machineGrades: [
-                    "A+": MachineGrade(label: "A+", multiplier: 1.0, criteria: "Top tier"),
-                    "A": MachineGrade(label: "A", multiplier: 0.9, criteria: "High tier"),
-                    "B": MachineGrade(label: "B", multiplier: 0.7, criteria: "Mid tier"),
-                    "C": MachineGrade(label: "C", multiplier: 0.5, criteria: "Low tier")
+                    "A+": MachineGrade(label: "Pristine / AI-Ready", multiplier: 1.1, criteria: "Native Sequoia support, SSD Health >95%, No cosmetic wear."),
+                    "A": MachineGrade(label: "Revive Grade", multiplier: 1.0, criteria: "OCLP Sequoia, SSD Health >80%, Minor cosmetic wear."),
+                    "B": MachineGrade(label: "Learner Grade", multiplier: 0.8, criteria: "Functional, Battery cycles >500, Staingate/Minor dents."),
+                    "C": MachineGrade(label: "Project Grade", multiplier: 0.5, criteria: "Needs hardware repair.")
                 ],
                 baseValuesZAR: [
-                    "mbp_13_2015": 9350,
-                    "imac_27_2015": 12500,
-                    "macmini_2018": 7800
+                    "mbp_13_2015": 3500,
+                    "mbp_13_2017": 5200,
+                    "mbp_15_2015": 5500,
+                    "imac_27_2015": 8500,
+                    "mba_13_2017": 3200
                 ]
             )
             self.tierPricing = [
-                .student: TierPricing(label: "Student", price: "Free / Setup", subtitle: "Basic access to Study, Write, Research, Revise & Create", unlockedApps: ["study", "write", "research", "revise", "create"]),
-                .personal: TierPricing(label: "Personal", price: "R249 / month", subtitle: "Access all core apps + GIMP, Krita & AI Workflows", unlockedApps: ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows"]),
-                .business: TierPricing(label: "Business", price: "R499 / month", subtitle: "Full workstation + Zoho Books & Admin Panel", unlockedApps: ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows", "zoho", "admin"]),
-                .agency: TierPricing(label: "Agency / Server", price: "Custom Fleet", subtitle: "Multi-Mac cluster & agency-r3mac.node management", unlockedApps: ["study", "write", "research", "revise", "create", "gimp", "krita", "workflows", "zoho", "admin"])
+                .student: TierPricing(label: "Student", price: "Free / One-Time Setup", subtitle: "Basic access to Study, Write, Research, Revise & Create", unlockedApps: Array(SubscriptionTier.student.unlockedAppIDs)),
+                .personal: TierPricing(label: "Personal", price: "R249 / month", subtitle: "Access all core apps + GIMP, Krita & AI Workflows", unlockedApps: Array(SubscriptionTier.personal.unlockedAppIDs)),
+                .business: TierPricing(label: "Business", price: "R499 / month", subtitle: "Full workstation + Zoho Books, Admin Panel & Proxmox-ready", unlockedApps: Array(SubscriptionTier.business.unlockedAppIDs)),
+                .agency: TierPricing(label: "Agency / Server", price: "Custom Fleet", subtitle: "Multi-Mac management & agency-r3mac.node cluster", unlockedApps: Array(SubscriptionTier.agency.unlockedAppIDs))
             ]
             return
         }

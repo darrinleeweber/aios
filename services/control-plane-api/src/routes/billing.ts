@@ -11,6 +11,7 @@ import { AppConfig } from '../config';
 import { Router } from 'express';
 import { createYocoCheckout } from '../providers/yoco';
 import { createPayPalSubscription } from '../providers/paypal';
+import { isBillableTier, loadPricing } from '../services/pricing';
 
 export function billingRouter(db: DatabaseManager, config: AppConfig): Router {
   const router = Router();
@@ -38,6 +39,17 @@ export function billingRouter(db: DatabaseManager, config: AppConfig): Router {
     const validProviders = ['yoco', 'paypal'];
     if (!validProviders.includes(provider)) {
       return res.status(400).json({ error: 'Invalid provider' });
+    }
+
+    // Non-billable tiers (Free Student, Custom Fleet Agency) are not sold via hosted checkout.
+    if (!isBillableTier(tier)) {
+      const pricing = loadPricing()[tier];
+      return res.status(400).json({
+        error: 'Tier is not available via hosted checkout',
+        tier,
+        price_label: pricing?.priceLabel,
+        price_type: pricing?.priceType,
+      });
     }
 
     // Check provider is enabled
@@ -109,6 +121,14 @@ export function billingRouter(db: DatabaseManager, config: AppConfig): Router {
     const validTiers = ['student', 'personal', 'business', 'agency'];
     if (!validTiers.includes(tier)) {
       return res.status(400).json({ error: 'Invalid tier' });
+    }
+
+    if (!isBillableTier(tier)) {
+      return res.status(400).json({
+        error: 'Tier is not available via hosted checkout',
+        tier,
+        price_label: loadPricing()[tier]?.priceLabel,
+      });
     }
 
     try {

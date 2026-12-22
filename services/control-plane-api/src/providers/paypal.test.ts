@@ -170,7 +170,7 @@ describe('createPayPalSubscription', () => {
       .mockResolvedValueOnce(okResponse({ plans: [{ id: 'plan_1' }] }))
       .mockResolvedValueOnce(okResponse({ id: 'sub_3', links: [] }));
 
-    const result = await createPayPalSubscription(testConfig, 'student', 'a@b.com');
+    const result = await createPayPalSubscription(testConfig, 'personal', 'a@b.com');
     expect(result.approvalUrl).toBe('');
   });
 

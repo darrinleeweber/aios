@@ -103,6 +103,10 @@ The canonical manifest's `mcp_servers` catalog drives OpenCode's MCP config (`op
 
 The script uses OpenCode's current `mcp.servers` schema with `type: "local"` and `command` arrays. Your existing global config is backed up before writing.
 
+**Two MCP namespaces (intentionally separate):**
+- `opencode.agent.yaml` → `agent.mcps`: 11 runtime/infrastructure bindings for the orchestrator agent
+- `scripts/r3mac_manifest.json` → `mcp_servers`: 5 tier-gated agent capability servers that generate `opencode.json`
+
 ## Release Build
 
 ```bash
