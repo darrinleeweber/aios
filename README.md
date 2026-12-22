@@ -16,8 +16,11 @@ Assess Mac hardware, recommend local or server-backed AI, and provide a tiered l
 | `engine-go/` | Go CLI: hardware detection, manifest evaluation, grading |
 | `app-swift/` | Native SwiftUI macOS app |
 | `services/control-plane-api/` | TypeScript/Express API (Paystack webhooks) |
-| `ui/r3mac-all-in-one.html` | Unified HTML/Tauri prototype |
+| `ui/r3mac-all-in-one.html` | Unified HTML/Tauri prototype (dark dashboard) |
+| `ui/landing-page.html` | Interactive showroom landing page (manifest-synced pricing) |
 | `ui/r3mac-manifest.ts` | Auto-generated TypeScript manifest bindings |
+| `ui/r3mac-manifest.js` | Auto-generated plain JS global for standalone HTML pages |
+| `scripts/setup_r3mac_env.sh` | OpenCode MCP config provisioner (manifest-driven) |
 | `.github/workflows/build.yml` | CI: Swift, Go, shell, API tests, release artifacts |
 
 ## Prerequisites
@@ -86,7 +89,19 @@ After editing `scripts/r3mac_manifest.json`, regenerate TypeScript and Swift bin
 python3 scripts/generate_manifest_bindings.py
 ```
 
-This updates `ui/r3mac-manifest.ts` and `app-swift/Sources/R3macModels/ManifestGenerated.swift`.
+This updates `ui/r3mac-manifest.ts`, `ui/r3mac-manifest.js`, and `app-swift/Sources/R3macModels/ManifestGenerated.swift`.
+
+### 7. Provision OpenCode MCP Configuration
+
+The canonical manifest's `mcp_servers` catalog drives OpenCode's MCP config (`opencode.json`):
+
+```bash
+./scripts/setup_r3mac_env.sh --dry-run   # preview
+./scripts/setup_r3mac_env.sh             # write ~/.config/opencode/opencode.json (backs up existing)
+./scripts/setup_r3mac_env.sh --install-deps  # opt-in Homebrew/Node install
+```
+
+The script uses OpenCode's current `mcp.servers` schema with `type: "local"` and `command` arrays. Your existing global config is backed up before writing.
 
 ## Release Build
 

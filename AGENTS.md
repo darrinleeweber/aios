@@ -21,7 +21,8 @@ Native macOS client (SwiftUI) + local hardware/manifest grading engine (Go) + un
 - Build SwiftUI app: `cd app-swift && swift build`
 
 ## Conventions & Rules
-- Keep `scripts/r3mac_manifest.json` as the single source of truth for tiers, locked apps, pricing, model IDs, and grading rules.
+- Keep `scripts/r3mac_manifest.json` as the single source of truth for tiers, locked apps, pricing, model IDs, grading rules, `health_rules`, `repair_actions`, `mcp_servers`, and `agent_skills`.
+- OpenCode MCP config (`opencode.json`) is generated from manifest `mcp_servers` via `scripts/setup_r3mac_env.sh`; do not hand-edit MCP entries independently.
 - Every UI state must handle **Pass** (local MLX/llama.cpp), **Lite** (amber banner offloading AI to `agency-r3mac.node` / `http://192.168.1.101:11434`), and **Fail** cleanly.
 - Official software sources only; never add unverified downloads or cracked installers.
 - Always run `go test ./...` and `bash -n scripts/install_script.sh` after modifying Go or shell files.

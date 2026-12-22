@@ -1,0 +1,2349 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="showroom">
+  <title>r3mac Learner Hub — On-Device Local AI &amp; Self-Healing Mac Workstations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Showroom style tokens */
+      --background: #fbfbfd;
+      --surface-container-low: #f5f5f7;
+      --surface-container: #e8e8ed;
+      --surface-container-high: #dcdce1;
+
+      --on-surface: #1d1d1f;
+      --on-surface-variant: #6e6e73;
+
+      --outline: #d2d2d7;
+      --outline-variant: #e5e5ea;
+
+      --primary: #006bd6;
+      --primary-hover: #0058b0;
+      --on-primary: #ffffff;
+      --primary-container: #e8f1fd;
+      --on-primary-container: #0058b0;
+      --secondary: #bf4800;
+      --secondary-container: #fdf0e8;
+      --tertiary: #1d1d1f;
+      --error: #d70015;
+      --error-container: #fdebec;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #006bd6;
+      --data-2: #bf4800;
+      --data-3: #248a3d;
+      --data-4: #8944ab;
+      --data-context: #aeaeb2;
+
+      /* Fonts */
+      --font-headline: 'Inter Tight', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Inter', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 9999px;
+      --rounded-md: 0.75rem;
+      --rounded-lg: 1.25rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --headline-tracking: -0.035em;
+      --section-tracking: -0.02em;
+      --figure-tracking: -0.03em;
+      --tile-shadow-hover: 0 8px 28px rgb(0 0 0 / 0.08);
+      --focus-ring: 0 0 0 3px rgb(0 107 214 / 0.25);
+      --chevron: " \203A";
+
+      /* 2. Shared foundation tokens */
+      --positive: #248a3d;
+      --positive-container: #eaf6ed;
+      --warning: #bf4800;
+      --warning-container: #fdf0e8;
+      --focus: #006bd6;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.5rem, 1.4rem + 4.2vw, 4.75rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding-inline: var(--space-lg);
+    }
+    .container * { min-width: 0; }
+
+    /* Top Navigation Bar (static, clean Showroom poise) */
+    .top-nav {
+      padding-block: var(--space-md);
+      background-color: var(--background);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      letter-spacing: var(--section-tracking);
+      color: var(--on-surface);
+      text-decoration: none;
+    }
+    .brand-badge {
+      background-color: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: var(--space-lg);
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding-block: var(--space-sm);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color var(--dur-micro) var(--ease-out);
+    }
+    .nav-link:hover { color: var(--on-surface); }
+
+    /* Tonal Bands */
+    .band {
+      padding-block: var(--space-2xl);
+      background-color: var(--background);
+    }
+    .band.alt {
+      background-color: var(--surface-container-low);
+    }
+    .band.alt .tile {
+      background-color: var(--background);
+    }
+
+    /* Defining Treatment 1: Centered Headline Stack */
+    .headline-stack {
+      text-align: center;
+      padding-block: var(--space-lg) var(--space-xl);
+    }
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--secondary);
+      margin-bottom: var(--space-sm);
+    }
+    .headline-stack h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      letter-spacing: var(--headline-tracking);
+      line-height: 1.05;
+      color: var(--on-surface);
+      margin: 0 auto;
+      max-width: 18ch;
+    }
+    .headline-stack h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: var(--section-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0 auto;
+      max-width: 24ch;
+    }
+    .headline-stack .lede {
+      color: var(--on-surface-variant);
+      max-width: 52ch;
+      margin: var(--space-md) auto 0;
+      font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+      line-height: 1.5;
+    }
+
+    /* Defining Treatment 3: Pill Action with Chevron Link */
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      line-height: 1;
+      padding: 0.875rem var(--space-lg);
+      min-height: 44px;
+      border: 0;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+    .btn-primary:disabled {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      line-height: 1;
+      padding: 0.875rem var(--space-lg);
+      min-height: 44px;
+      border: 0;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background-color: var(--surface-container-high);
+    }
+    .link-more {
+      color: var(--primary);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color var(--dur-micro) var(--ease-out);
+    }
+    .link-more::after { content: var(--chevron); }
+    .link-more:hover { text-decoration: underline; }
+
+    /* Focus rings (Accessibility 4.7) */
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* Defining Treatment 2: Borderless Rounded Tiles */
+    .tile {
+      background-color: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl) var(--space-lg);
+      border: 0;
+      transition: box-shadow var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .tile.clickable {
+      cursor: pointer;
+    }
+    .tile.clickable:hover {
+      box-shadow: var(--tile-shadow-hover);
+      transform: translateY(-2px);
+    }
+    .tile.figure {
+      text-align: center;
+      padding: var(--space-xl) var(--space-lg);
+    }
+    .tile.figure .label {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .tile.figure .value {
+      font-family: var(--font-headline);
+      font-size: clamp(2.25rem, 1.8rem + 1.5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .tile.figure .unit {
+      font-size: 0.45em;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+    .tile.figure .caption {
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      margin-top: var(--space-xs);
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    /* Prose measure inside narrative */
+    .prose-note {
+      max-width: 64ch;
+      margin: 0 auto;
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+    .mono-code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      padding: 0.15em 0.45em;
+      border-radius: 6px;
+    }
+
+    /* Chips & Segmented Controls */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      padding: 0.35rem 0.75rem;
+    }
+    .chip.positive {
+      background-color: var(--positive-container);
+      color: var(--positive);
+    }
+    .chip.warning {
+      background-color: var(--warning-container);
+      color: var(--secondary);
+    }
+    .chip.neutral {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .pill-btn {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border: 0;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .pill-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+    .pill-btn[aria-pressed="true"],
+    .pill-btn.active {
+      background-color: var(--tertiary);
+      color: var(--background);
+    }
+
+    /* Segmented Track */
+    .segmented-track {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      background-color: var(--surface-container);
+      padding: var(--space-xs);
+      border-radius: var(--rounded);
+    }
+    .segment-btn {
+      border: 0;
+      background: transparent;
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.6rem var(--space-md);
+      min-height: 44px;
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-in-out), color var(--dur-short) var(--ease-in-out);
+    }
+    .segment-btn.active {
+      background-color: var(--background);
+      color: var(--primary);
+    }
+
+    /* Form Controls — Always visible labels above inputs */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .control-hint {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      font-weight: 400;
+    }
+    .slider-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 5.5rem;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      height: 44px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .input-field {
+      width: 100%;
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      padding: 0.6875rem var(--space-md);
+      min-height: 44px;
+      font-variant-numeric: tabular-nums;
+      transition: box-shadow var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .input-field:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+    select.input-field {
+      padding-right: var(--space-xl);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding-top: var(--space-xs);
+      cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    /* Telemetry & Threshold Readouts */
+    .grade-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-md);
+    }
+    .grade-title {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      font-weight: 700;
+      letter-spacing: var(--section-tracking);
+      margin: 0;
+    }
+    .spec-list {
+      list-style: none;
+      padding: 0;
+      margin: var(--space-md) 0;
+    }
+    .spec-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      padding-block: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      font-size: 0.9375rem;
+    }
+    .spec-list li:last-child { border-bottom: 0; }
+    .spec-key { color: var(--on-surface-variant); }
+    .spec-val {
+      font-weight: 500;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .chart-wrap {
+      position: relative;
+      min-height: 240px;
+      width: 100%;
+      margin-top: var(--space-md);
+    }
+
+    /* Six Jobs Mini Strip */
+    .jobs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-xl);
+    }
+    .job-tile {
+      padding: var(--space-lg) var(--space-md);
+    }
+    .job-num {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--primary);
+      font-weight: 500;
+      margin-bottom: var(--space-xs);
+    }
+    .job-name {
+      font-family: var(--font-headline);
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs);
+    }
+    .job-desc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Harness2 Self-Healing Stepper */
+    .phase-rail {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .phase-card {
+      background-color: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      cursor: pointer;
+      text-align: left;
+      border: 0;
+      transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .phase-card:hover {
+      box-shadow: var(--tile-shadow-hover);
+      transform: translateY(-2px);
+    }
+    .phase-card.active {
+      background-color: var(--primary-container);
+    }
+    .phase-card .phase-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--primary);
+      margin-bottom: var(--space-xs);
+    }
+    .phase-card h3 {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: var(--section-tracking);
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .phase-card p {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .terminal-panel {
+      background-color: var(--tertiary);
+      color: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+    .terminal-line { margin-bottom: var(--space-xs); }
+    .terminal-muted { color: var(--data-context); }
+    .terminal-accent { color: var(--primary-container); }
+    .terminal-ok { color: var(--positive-container); }
+
+    /* Workspace Tiles Matrix */
+    .workspace-tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .ws-tile {
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      background-color: var(--surface-container-low);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .ws-tile.locked {
+      background-color: var(--surface-container);
+      opacity: 0.78;
+    }
+    .ws-tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .ws-tile-name {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+
+    /* Pricing Grid */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .price-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-lg);
+    }
+    .price-card.featured {
+      background-color: var(--primary-container);
+    }
+    .price-card.selected-tier {
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .price-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .price-name {
+      font-family: var(--font-headline);
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: var(--section-tracking);
+      margin: 0;
+    }
+    .price-amount {
+      font-family: var(--font-headline);
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      line-height: 1.05;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin-top: var(--space-sm);
+    }
+    .price-period {
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .feature-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      line-height: 1.45;
+    }
+    .feature-icon {
+      color: var(--positive);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    /* Clean Table (Showroom rules: no vertical lines, outline-variant hairlines) */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: var(--space-xl);
+    }
+    table.spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table.spec-table th {
+      font-family: var(--font-label);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      padding: var(--space-md) var(--space-sm);
+      border-bottom: 1px solid var(--outline);
+    }
+    table.spec-table td {
+      padding: var(--space-md) var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+    }
+
+    /* Inline Form Messages & Receipt */
+    .status-banner {
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      margin-top: var(--space-md);
+      font-size: 0.9375rem;
+      display: none;
+    }
+    .status-banner.visible { display: block; }
+    .status-banner.error {
+      background-color: var(--error-container);
+      color: var(--error);
+    }
+    .status-banner.success {
+      background-color: var(--positive-container);
+      color: var(--positive);
+    }
+
+    /* Collapsible inline secondary detail */
+    details.inline-details {
+      margin-top: var(--space-lg);
+    }
+    details.inline-details summary {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--primary);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px) scale(0.99);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Footer */
+    footer.site-footer {
+      background-color: var(--surface-container-low);
+      padding-block: var(--space-2xl) var(--space-xl);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+    .footer-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-xl);
+      flex-wrap: wrap;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 860px) {
+      .two-col { grid-template-columns: 1fr; }
+      .phase-rail { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .container { padding-inline: var(--space-md); }
+      .band { padding-block: var(--space-xl); }
+      .slider-pair { grid-template-columns: 1fr; }
+      .nav-links { gap: var(--space-md); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand-mark">
+        <span>r3mac Learner Hub</span>
+      </a>
+      <nav class="nav-links" aria-label="Section navigation">
+        <a href="#hardware-grader" class="nav-link">Local AI</a>
+        <a href="#harness" class="nav-link">Harness² Engine</a>
+        <a href="#audiences" class="nav-link">Audiences</a>
+        <a href="#pricing" class="nav-link">Pricing</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- 1. HERO BAND -->
+    <section class="band" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">r3macOS v4.0 · Built first in Cape Town</span>
+          <h1 id="hero-title">On-device local AI that heals itself.</h1>
+          <p class="lede">
+            Transform Apple Silicon and legacy Intel Macs into managed, privacy-first AI workspaces—backed by deterministic telemetry, official binary provisioning, and South African Rand billing with a free Student tier.
+          </p>
+          <div class="action-row">
+            <a href="#pricing" class="btn-primary">Start Free Student tier</a>
+            <a href="#hardware-grader" class="link-more">Grade your Mac hardware</a>
+          </div>
+        </div>
+
+        <div class="card-grid reveal">
+          <div class="tile figure">
+            <div class="label">Entry Learner Tier</div>
+            <div class="value" data-tier-price="student">Free / One-Time Setup</div>
+            <div class="caption">Study, Revise &amp; Write apps with queued Lite offload</div>
+          </div>
+          <div class="tile figure">
+            <div class="label">Unconsented Cloud Telemetry</div>
+            <div class="value">0<span class="unit"> bytes</span></div>
+            <div class="caption">POPIA consent-first execution with zero auto-send</div>
+          </div>
+          <div class="tile figure">
+            <div class="label">Harness² Self-Repair</div>
+            <div class="value">3<span class="unit"> phases</span></div>
+            <div class="caption">Propose, Probe, and Compose verified fleet fixes</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ON-DEVICE LOCAL AI & HARDWARE GRADER -->
+    <section id="hardware-grader" class="band alt" aria-labelledby="grader-title">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Deterministic Telemetry · engine-go</span>
+          <h2 id="grader-title">Your Mac decides where intelligence runs.</h2>
+          <p class="lede">
+            Rather than pushing private footage, client records, or student coursework to external clouds, r3mac inspects memory, free storage, and token throughput to route inference cleanly.
+          </p>
+        </div>
+
+        <div class="two-col reveal">
+          <!-- Interactive Hardware Controls -->
+          <div class="tile">
+            <h3 style="font-family: var(--font-headline); font-weight: 700; letter-spacing: var(--section-tracking); margin: 0 0 var(--space-sm);">
+              Simulate a Mac workstation
+            </h3>
+            <p style="color: var(--on-surface-variant); font-size: 0.9375rem; margin: 0 0 var(--space-md);">
+              Load a typical South African fleet profile or adjust the hardware readings from <span class="mono-code">DetectSystem()</span>.
+            </p>
+
+            <div class="pill-row" style="margin-bottom: var(--space-lg);" role="group" aria-label="Mac hardware presets">
+              <button type="button" class="pill-btn active" id="preset-pass" onclick="applyHardwarePreset('pass')">Apple Silicon (16 GB)</button>
+              <button type="button" class="pill-btn" id="preset-lite" onclick="applyHardwarePreset('lite')">8 GB Air / Student Mac</button>
+              <button type="button" class="pill-btn" id="preset-fail" onclick="applyHardwarePreset('fail')">Legacy 4 GB Intel Mac</button>
+            </div>
+
+            <div class="control-group">
+              <label for="input-ram" class="control-label">
+                <span>System Memory (RAM)</span>
+                <span class="control-hint">Pass ≥ 16 GB · Lite ≥ 8 GB</span>
+              </label>
+              <div class="slider-pair">
+                <input type="range" id="slider-ram" min="4" max="64" step="2" value="16" oninput="syncRamFromSlider(this.value)" aria-label="System Memory slider in gigabytes">
+                <input type="number" id="input-ram" class="input-field" min="4" max="64" step="1" value="16" oninput="syncRamFromNumber(this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label for="input-disk" class="control-label">
+                <span>Free SSD Storage</span>
+                <span class="control-hint">Pass ≥ 20 GB · Lite ≥ 10 GB</span>
+              </label>
+              <div class="slider-pair">
+                <input type="range" id="slider-disk" min="4" max="120" step="1" value="32" oninput="syncDiskFromSlider(this.value)" aria-label="Free SSD storage slider in gigabytes">
+                <input type="number" id="input-disk" class="input-field" min="4" max="120" step="1" value="32" oninput="syncDiskFromNumber(this.value)">
+              </div>
+            </div>
+
+            <div class="control-group" style="margin-bottom: 0;">
+              <label for="input-tok" class="control-label">
+                <span>Measured Throughput (tok/sec)</span>
+                <span class="control-hint">Pass ≥ 15 tok/s · Lite ≥ 8 tok/s</span>
+              </label>
+              <div class="slider-pair">
+                <input type="range" id="slider-tok" min="2" max="45" step="1" value="22" oninput="syncTokFromSlider(this.value)" aria-label="Measured throughput slider in tokens per second">
+                <input type="number" id="input-tok" class="input-field" min="2" max="45" step="1" value="22" oninput="syncTokFromNumber(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Grading Output & Chart -->
+          <div class="tile" aria-live="polite">
+            <div class="grade-banner">
+              <div>
+                <div style="font-size: 0.875rem; color: var(--on-surface-variant); font-weight: 500;">Assigned Hardware Grade</div>
+                <h3 class="grade-title" id="grade-heading">Pass — Full Local AI</h3>
+              </div>
+              <span class="chip positive" id="grade-chip">On-Device Ollama / MLX</span>
+            </div>
+
+            <p id="grade-summary" style="color: var(--on-surface-variant); font-size: 0.9375rem; margin: 0;">
+              Meets all Pass thresholds. Prompts execute locally on <span class="mono-code">localhost:11434</span> without leaving your Mac.
+            </p>
+
+            <ul class="spec-list">
+              <li>
+                <span class="spec-key">Default AI Engine</span>
+                <span class="spec-val" id="grade-model">llama3.1:8b (or mistral:7b Business)</span>
+              </li>
+              <li>
+                <span class="spec-key">Inference Route</span>
+                <span class="spec-val" id="grade-route">Localhost · Zero external transmission</span>
+              </li>
+              <li>
+                <span class="spec-key">Limiting Factor</span>
+                <span class="spec-val" id="grade-bottleneck">None — all metrics clear Pass bar</span>
+              </li>
+              <li>
+                <span class="spec-key">POPIA Approval Gate</span>
+                <span class="spec-val" id="grade-popia">Not required (strictly on-device)</span>
+              </li>
+            </ul>
+
+            <div class="chart-wrap">
+              <canvas id="hardware-chart" aria-label="Hardware telemetry compared against Pass thresholds"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Six Jobs Overview -->
+        <div class="jobs-grid reveal" aria-label="The Six Jobs Execution Engine">
+          <div class="tile job-tile">
+            <div class="job-num">01 · Check</div>
+            <h3 class="job-name">Hardware Grading</h3>
+            <p class="job-desc">Reads <span class="mono-code">sysctl</span> memory, CPU, disk, and tok/sec to assign Pass, Lite, or Fail.</p>
+          </div>
+          <div class="tile job-tile">
+            <div class="job-num">02 · Install</div>
+            <h3 class="job-name">Official Provisioning</h3>
+            <p class="job-desc">Fetches Ollama, GIMP, Krita, and Zoho Books solely from verified upstream URLs.</p>
+          </div>
+          <div class="tile job-tile">
+            <div class="job-num">03 · Home Screen</div>
+            <h3 class="job-name">Workspace Tiles</h3>
+            <p class="job-desc">Renders Study, Write, Research, Revise, and Create tiles matched to your tier.</p>
+          </div>
+          <div class="tile job-tile">
+            <div class="job-num">04 · Locked Tiles</div>
+            <h3 class="job-name">Discovery Funnel</h3>
+            <p class="job-desc">Previews higher-tier tools with a direct <span class="mono-code">wa.me/27620460983</span> upgrade link.</p>
+          </div>
+          <div class="tile job-tile">
+            <div class="job-num">05 · Health Check</div>
+            <h3 class="job-name">System Healing</h3>
+            <p class="job-desc">Benchmarks live throughput and triggers one-click Harness² recovery routines.</p>
+          </div>
+          <div class="tile job-tile">
+            <div class="job-num">06 · Update</div>
+            <h3 class="job-name">Manifest Sync</h3>
+            <p class="job-desc">Verifies <span class="mono-code">r3mac_manifest.json</span> across Drive, Mega, or Proxmox with 7-day offline cache.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HARNESS2 SELF-HEALING ENGINE -->
+    <section id="harness" class="band" aria-labelledby="harness-title">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Harness² Recursive Loop · engine-go/internal/healing</span>
+          <h2 id="harness-title">Self-healing that verifies before it commits.</h2>
+          <p class="lede">
+            Instead of brittle shell scripts that fail mid-update, Harness² treats every repair as a testable hypothesis: Propose, Probe in a bounded sandbox, and Compose back to the fleet library.
+          </p>
+        </div>
+
+        <div class="reveal" style="margin-bottom: var(--space-lg); text-align: center;">
+          <div class="pill-row" style="justify-content: center;" role="group" aria-label="Select fault signature to inspect">
+            <button type="button" class="pill-btn active" id="fault-ollama" onclick="selectFault('ollama_not_running')">ollama_not_running</button>
+            <button type="button" class="pill-btn" id="fault-model" onclick="selectFault('model_missing')">model_missing</button>
+            <button type="button" class="pill-btn" id="fault-disk" onclick="selectFault('disk_full')">disk_full</button>
+            <button type="button" class="pill-btn" id="fault-manifest" onclick="selectFault('manifest_outdated')">manifest_outdated</button>
+            <button type="button" class="pill-btn" id="fault-app" onclick="selectFault('app_missing')">app_missing</button>
+          </div>
+        </div>
+
+        <div class="phase-rail reveal" role="tablist" aria-label="Harness2 repair phases">
+          <button type="button" class="phase-card active" id="phase-btn-0" onclick="selectPhase(0)" role="tab" aria-selected="true">
+            <div class="phase-kicker">Phase 1 · Propose</div>
+            <h3>Diagnose &amp; Generate</h3>
+            <p>Reads <span class="mono-code">SystemSnapshot</span> telemetry and emits 1–2 ordered remediation candidates.</p>
+          </button>
+          <button type="button" class="phase-card" id="phase-btn-1" onclick="selectPhase(1)" role="tab" aria-selected="false">
+            <div class="phase-kicker">Phase 2 · Probe</div>
+            <h3>Sandboxed Dry-Run</h3>
+            <p>Executes candidate under <span class="mono-code">context.WithTimeout</span>; invokes <span class="mono-code">Rollback()</span> if checks fail.</p>
+          </button>
+          <button type="button" class="phase-card" id="phase-btn-2" onclick="selectPhase(2)" role="tab" aria-selected="false">
+            <div class="phase-kicker">Phase 3 · Compose</div>
+            <h3>Verify &amp; Promote</h3>
+            <p>Logs verified fix to local SQLite diagnostics and promotes recipe to the Agency fleet manifest.</p>
+          </button>
+        </div>
+
+        <div class="two-col reveal">
+          <div class="tile">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); flex-wrap: wrap; margin-bottom: var(--space-md);">
+              <h3 id="harness-phase-title" style="font-family: var(--font-headline); font-weight: 700; margin: 0;">Phase 1: Propose Candidates</h3>
+              <button type="button" class="btn-secondary" id="btn-run-cycle" onclick="runFullHarnessCycle()">Step through full cycle</button>
+            </div>
+            <p id="harness-phase-desc" style="color: var(--on-surface-variant); margin: 0 0 var(--space-md);">
+              Inspecting local Mac snapshot when <span class="mono-code">OllamaActive == false</span>.
+            </p>
+            <ul class="spec-list" id="harness-metrics">
+              <li><span class="spec-key">Failure Signature</span><span class="spec-val">ollama_not_running</span></li>
+              <li><span class="spec-key">Candidate Action</span><span class="spec-val">launchctl kickstart r3mac.ollama</span></li>
+              <li><span class="spec-key">Safety Guarantee</span><span class="spec-val">Rollback() armed on non-zero Verify()</span></li>
+            </ul>
+          </div>
+
+          <div class="terminal-panel" aria-live="polite" id="harness-terminal">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TARGET AUDIENCES & INDUSTRY PACKS -->
+    <section id="audiences" class="band alt" aria-labelledby="audiences-title">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Four Service Tiers · Seven Industry Overlays</span>
+          <h2 id="audiences-title">Tailored for students, creators, teams, and fleets.</h2>
+          <p class="lede">
+            Each audience receives an opinionated workspace layout, official app bundle, and policy overlay—from offline-first study Macs to white-label Proxmox agency clusters.
+          </p>
+        </div>
+
+        <div style="display: flex; justify-content: center; margin-bottom: var(--space-xl);" class="reveal">
+          <div class="segmented-track" role="tablist" aria-label="Target audience selector">
+            <button type="button" class="segment-btn active" id="aud-student" onclick="selectAudience('student')">Students (Free)</button>
+            <button type="button" class="segment-btn" id="aud-personal" onclick="selectAudience('personal')">Creators &amp; Devs (R249)</button>
+            <button type="button" class="segment-btn" id="aud-business" onclick="selectAudience('business')">Businesses (R499)</button>
+            <button type="button" class="segment-btn" id="aud-agency" onclick="selectAudience('agency')">Agency Fleets (Custom)</button>
+          </div>
+        </div>
+
+        <div class="two-col reveal">
+          <div class="tile">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; margin-bottom: var(--space-sm);">
+              <span class="chip" id="aud-tier-chip">Student · Lite Learner</span>
+              <span style="font-family: var(--font-headline); font-weight: 700; font-size: 1.375rem;" id="aud-price" data-tier-price="student">Free / One-Time Setup</span>
+            </div>
+            <h3 id="aud-heading" style="font-family: var(--font-headline); font-weight: 700; letter-spacing: var(--section-tracking); margin: var(--space-xs) 0 var(--space-sm);">
+              Built for learners on everyday MacBooks
+            </h3>
+            <p id="aud-body" style="color: var(--on-surface-variant); margin: 0 0 var(--space-md);">
+              Keeps older 8 GB MacBook Airs responsive with local llama3.2:3b or queued Lite server inference, offline-first study notes, and up to 5 active projects.
+            </p>
+
+            <div style="font-weight: 500; font-size: 0.875rem; color: var(--on-surface); margin-bottom: var(--space-xs);">
+              Industry Pack Overlay (<span class="mono-code">r3mac.industry.pack</span>)
+            </div>
+            <div class="pill-row" id="industry-pills" style="margin-bottom: var(--space-md);">
+              <!-- Populated by JS -->
+            </div>
+            <div style="background-color: var(--surface-container-low); border-radius: var(--rounded-md); padding: var(--space-md);" id="industry-overlay-box">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="tile">
+            <h3 style="font-family: var(--font-headline); font-weight: 700; letter-spacing: var(--section-tracking); margin: 0 0 var(--space-xs);">
+              Home Screen Workspace Preview
+            </h3>
+            <p style="color: var(--on-surface-variant); font-size: 0.875rem; margin: 0;">
+              Unlocked tiles launch official local tools; locked tiles display an instant WhatsApp upgrade path (<span class="mono-code">wa.me/27620460983</span>).
+            </p>
+
+            <div class="workspace-tiles" id="workspace-preview">
+              <!-- Populated by JS -->
+            </div>
+
+            <ul class="spec-list" style="margin-top: var(--space-lg); margin-bottom: 0;" id="aud-specs">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+        </div>
+
+        <details class="inline-details reveal">
+          <summary>Compare all seven industry pack policy overlays</summary>
+          <div class="table-wrap tile" style="margin-top: var(--space-md);">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Industry Pack</th>
+                  <th>Workspace Focus &amp; Recipes</th>
+                  <th>Policy Overlay</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Education</strong></td>
+                  <td>Study &amp; Revise tiles, student tier locks</td>
+                  <td>Offline-first, low-spec hardware grading bias</td>
+                </tr>
+                <tr>
+                  <td><strong>Creative</strong></td>
+                  <td>Create-heavy, ICC colour-managed presets, FCP &amp; Logic helpers</td>
+                  <td>Higher warranty visibility, local-only client footage</td>
+                </tr>
+                <tr>
+                  <td><strong>SME &amp; Professional</strong></td>
+                  <td>Write &amp; Research tiles, lightweight MDM health checks</td>
+                  <td>Automated entitlement sync with ZAR billing</td>
+                </tr>
+                <tr>
+                  <td><strong>Repair Ops</strong></td>
+                  <td>Full book-in pipeline, photo QC, live job sheets</td>
+                  <td>70% hardware / 100% software deposit rules</td>
+                </tr>
+                <tr>
+                  <td><strong>Healthcare</strong></td>
+                  <td>Strict local-only inference, audit log focus</td>
+                  <td>Privacy-first, zero external model pulls</td>
+                </tr>
+                <tr>
+                  <td><strong>Government / NGO</strong></td>
+                  <td>Offline cache priority, low-bandwidth recipes</td>
+                  <td>Full transparency &amp; POPIA audit trail</td>
+                </tr>
+                <tr>
+                  <td><strong>Startup</strong></td>
+                  <td>Rapid local Ollama + Swift/TS codegen bindings</td>
+                  <td>Fast iteration, mandatory CI verification gate</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 5. PRICING & POPIA ENTITLEMENT BINDING -->
+    <section id="pricing" class="band" aria-labelledby="pricing-title">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">POPIA Consent-First · ZAR Direct via Capitec</span>
+          <h2 id="pricing-title">Clear pricing for every stage of growth.</h2>
+          <p class="lede">
+            Begin with the free Student Learner tier or provision an entire white-label Agency Proxmox fleet. No hidden token markups, and your hardware stays under your ownership.
+          </p>
+        </div>
+
+        <div class="pricing-grid reveal">
+          <!-- Student -->
+          <div class="tile price-card selected-tier" id="card-student">
+            <div>
+              <div class="price-header">
+                <span class="chip neutral" style="align-self: flex-start;">Lite Learner</span>
+                <h3 class="price-name">Student</h3>
+              </div>
+              <div class="price-amount" data-tier-price="student">Free / One-Time Setup</div>
+              <ul class="feature-list" style="margin-top: var(--space-lg);">
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Core learning &amp; Write apps</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Queued Lite server inference</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Up to 5 active projects</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Basic email &amp; checklist support</span></li>
+              </ul>
+            </div>
+            <button type="button" class="btn-primary" style="width: 100%;" onclick="choosePlan('student')">Select Student — Free / One-Time Setup</button>
+          </div>
+
+          <!-- Personal -->
+          <div class="tile price-card featured" id="card-personal">
+            <div>
+              <div class="price-header">
+                <span class="chip" style="align-self: flex-start;">Popular Creator</span>
+                <h3 class="price-name">Personal</h3>
+              </div>
+              <div class="price-amount" data-tier-price="personal">R249 / month</div>
+              <ul class="feature-list" style="margin-top: var(--space-lg);">
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>GIMP, Krita &amp; local AI workflows</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Up to 20 active projects</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Priority support &amp; expanded server quota</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Colour-managed &amp; OpenCore friendly</span></li>
+              </ul>
+            </div>
+            <button type="button" class="btn-primary" style="width: 100%;" onclick="choosePlan('personal')">Select Personal — R249/mo</button>
+          </div>
+
+          <!-- Business -->
+          <div class="tile price-card" id="card-business">
+            <div>
+              <div class="price-header">
+                <span class="chip warning" style="align-self: flex-start;">Recommended Teams</span>
+                <h3 class="price-name">Business</h3>
+              </div>
+              <div class="price-amount" data-tier-price="business">R499 / month</div>
+              <ul class="feature-list" style="margin-top: var(--space-lg);">
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Up to 100 projects &amp; Admin Panel</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Zoho Books sync &amp; Webhook/API access</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Team roles, permissions &amp; POPIA audit logs</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Defaults to mistral:7b on Pass Macs</span></li>
+              </ul>
+            </div>
+            <button type="button" class="btn-secondary" style="width: 100%;" onclick="choosePlan('business')">Select Business — R499/user/mo</button>
+          </div>
+
+          <!-- Agency -->
+          <div class="tile price-card" id="card-agency">
+            <div>
+              <div class="price-header">
+                <span class="chip neutral" style="align-self: flex-start;">Fleet &amp; White-Label</span>
+                <h3 class="price-name">Agency</h3>
+              </div>
+              <div class="price-amount" data-tier-price="agency">Custom Fleet</div>
+              <ul class="feature-list" style="margin-top: var(--space-lg);">
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Unlimited projects &amp; client workspaces</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>White-label branding &amp; custom manifests</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Proxmox VM 100 fleet telemetry</span></li>
+                <li><i data-lucide="check" class="feature-icon" width="16" height="16" aria-hidden="true"></i><span>Dedicated Cape Town engineering support</span></li>
+              </ul>
+            </div>
+            <button type="button" class="btn-secondary" style="width: 100%;" onclick="choosePlan('agency')">Select Agency — Custom Fleet</button>
+          </div>
+        </div>
+
+        <!-- Step 1: POPIA Consent-First Entitlement Binding -->
+        <div class="tile reveal" style="margin-top: var(--space-xl);" id="entitlement-panel">
+          <div class="two-col" style="align-items: start;">
+            <div>
+              <span class="eyebrow">Step 1 · Entitlement Binding</span>
+              <h3 style="font-family: var(--font-headline); font-weight: 700; letter-spacing: var(--section-tracking); margin: 0 0 var(--space-sm); font-size: 1.5rem;">
+                Bind your Mac entitlement record
+              </h3>
+              <p style="color: var(--on-surface-variant); margin: 0 0 var(--space-md); max-width: 48ch;">
+                Test your subscription binding locally before checkout. Your email and optional Mac identifier are stored in your local workspace state only when you give explicit POPIA consent.
+              </p>
+              <ul class="spec-list" style="margin: 0;">
+                <li><span class="spec-key">Cape Town Node</span><span class="spec-val">ZAR monthly billing · Capitec settlement</span></li>
+                <li><span class="spec-key">Supported Rails</span><span class="spec-val">Paystack · Yoco · PayPal</span></li>
+                <li><span class="spec-key">Offline Continuity</span><span class="spec-val">7-day signed manifest cache</span></li>
+              </ul>
+            </div>
+
+            <form onsubmit="handleEntitlementSubmit(event)" novalidate>
+              <div class="control-group">
+                <label for="bind-tier" class="control-label">Selected tier</label>
+                <select id="bind-tier" class="input-field" onchange="syncPlanFromSelect(this.value)">
+                  <option value="student">Student — Free / One-Time Setup (Lite Learner)</option>
+                  <option value="personal">Personal — R249 / month (Creator / Dev)</option>
+                  <option value="business">Business — R499 / month (Zoho Books Admin)</option>
+                  <option value="agency">Agency — Custom Fleet (Fleet &amp; White-Label)</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label for="bind-rail" class="control-label">Payment rail</label>
+                <select id="bind-rail" class="input-field">
+                  <option value="Capitec Direct (ZAR)">Capitec Direct (ZAR)</option>
+                  <option value="Paystack (ZAR)">Paystack (ZAR)</option>
+                  <option value="Yoco (ZAR)">Yoco (ZAR)</option>
+                  <option value="PayPal (USD / GBP / EUR)">PayPal (International)</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label for="bind-email" class="control-label">Subscriber email (required)</label>
+                <input type="email" id="bind-email" class="input-field" placeholder="learner@domain.co.za" autocomplete="email">
+              </div>
+
+              <div class="control-group">
+                <label for="bind-mac" class="control-label">Workspace / Mac ID (optional)</label>
+                <input type="text" id="bind-mac" class="input-field" placeholder="macbook-kira">
+              </div>
+
+              <label class="checkbox-row" for="bind-popia">
+                <input type="checkbox" id="bind-popia">
+                <span style="font-size: 0.875rem; color: var(--on-surface);">
+                  I consent to r3mac processing my subscription and device entitlement records in accordance with POPIA.
+                </span>
+              </label>
+
+              <div style="display: flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-md);">
+                <button type="submit" class="btn-primary">Preview bound entitlement</button>
+                <button type="button" class="btn-secondary" id="btn-export-entitlement" onclick="exportEntitlementReceipt()" disabled>Download receipt (.txt)</button>
+                <button type="button" class="btn-secondary" id="btn-reset-entitlement" onclick="resetEntitlementForm(this)">Clear</button>
+              </div>
+
+              <div id="entitlement-status" class="status-banner" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div style="max-width: 56ch;">
+        <div style="font-family: var(--font-headline); font-weight: 700; color: var(--on-surface); font-size: 1rem; margin-bottom: var(--space-xs);">
+          r3mac Learner Hub &amp; Agency Fleet
+        </div>
+        <p style="margin: 0;">
+          Specification grounded in the r3mac AIOS v3.2.0 Monorepo Manifest (Go 1.27 telemetry engine, SwiftUI Six Jobs client, TypeScript control-plane API), r3mac Neural Network Hub Paygate, and 25+ years of Apple engineering across Cape Town post-production, print, and repair operations.
+        </p>
+      </div>
+      <div>
+        <div style="font-weight: 500; color: var(--on-surface); margin-bottom: var(--space-xs);">Architecture Endpoints</div>
+        <div>Local inference: <span class="mono-code">localhost:11434</span></div>
+        <div style="margin-top: var(--space-xs);">Agency offload: <span class="mono-code">agency-r3mac.node</span> (Proxmox VM 100)</div>
+        <div style="margin-top: var(--space-xs);">Upgrade discovery: <span class="mono-code">wa.me/27620460983</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <api-shim></api-shim>
+  <!-- Canonical manifest bindings (single source of truth: scripts/r3mac_manifest.json) -->
+  <script src="r3mac-manifest.js"></script>
+  <script>
+    // --- State Model ---
+    const appState = {
+      ramGB: 16,
+      diskGB: 32,
+      tokSec: 22,
+      activePreset: `pass`,
+      faultKey: `ollama_not_running`,
+      phaseIndex: 0,
+      audienceKey: `student`,
+      industryKey: `education`,
+      selectedPlan: `student`,
+      paymentRail: `Capitec Direct (ZAR)`,
+      email: ``,
+      macId: ``,
+      popiaConsent: false,
+      boundReceipt: null
+    };
+
+    let hwChart = null;
+
+    // --- Data Dictionaries (backtick literals for safety) ---
+    const faultScenarios = {
+      ollama_not_running: {
+        label: `ollama_not_running`,
+        snapshotBefore: `ModelID: Mac14,2 | OSVersion: 15.2 | FreeDiskGB: 34.8 | MemoryGB: 16 | OllamaActive: false`,
+        proposeDesc: `Engine-go detects localhost:11434 refusing connections. Propose emits two deterministic repair candidates ordered by speed and safety.`,
+        candidates: `1) launchctl kickstart -k gui/501/com.r3mac.ollama  2) ollama serve --port 11434`,
+        probeCommand: `context.WithTimeout(30s) -> dry-run kickstart + TCP probe localhost:11434/api/tags`,
+        probeResult: `ExitCode: 0 | Elapsed: 1.4s | OllamaActive: true | Verify(): PASS (Rollback not needed)`,
+        composeSummary: `Committed repair_action #104 to local SQLite diagnostics. Promoted recipe to agency-r3mac.node fleet manifest.`
+      },
+      model_missing: {
+        label: `model_missing`,
+        snapshotBefore: `ModelID: MacBookAir10,1 | OSVersion: 14.7 | FreeDiskGB: 18.2 | MemoryGB: 8 | ActiveModel: none`,
+        proposeDesc: `Required Lite model llama3.2:3b absent from local manifest store. Propose checks free disk margin before scheduling pull.`,
+        candidates: `1) ollama pull llama3.2:3b (official ollama.com registry)  2) Fallback route to agency-r3mac.node`,
+        probeCommand: `context.WithTimeout(120s) -> verify SHA256 digest & run 32-token warm-up inference`,
+        probeResult: `Throughput: 11.4 tok/sec (>= 8 tok/sec Lite bar) | Verify(): PASS`,
+        composeSummary: `Updated SQLite model registry & synced active Lite tile state. Promoted pre-warm timeout rule to fleet library.`
+      },
+      disk_full: {
+        label: `disk_full`,
+        snapshotBefore: `ModelID: MacBookPro15,1 | OSVersion: 13.6 | FreeDiskGB: 6.1 | MemoryGB: 16 | OllamaActive: true`,
+        proposeDesc: `Free storage dropped below 10 GB Lite threshold. Propose avoids destructive deletions and evaluates safe cache pruning plus offload.`,
+        candidates: `1) Prune stale r3mac_manifest cache > 7d + orphaned temp blobs  2) Redirect heavy inference to Proxmox VM 100`,
+        probeCommand: `context.WithTimeout(20s) -> dry-run byte reclaim estimate; abort & Rollback() if < 10 GB`,
+        probeResult: `Reclaimed 5.4 GB -> FreeDiskGB: 11.5 (>= 10 GB Lite bar) | Verify(): PASS`,
+        composeSummary: `Logged storage recovery event to SQLite audit trail. Mac graded Lite until user frees additional 8.5 GB for Pass.`
+      },
+      manifest_outdated: {
+        label: `manifest_outdated`,
+        snapshotBefore: `ModelID: iMac19,1 | OSVersion: 14.6 | FreeDiskGB: 42.0 | ManifestAge: 6d 18h | DriveSync: timeout`,
+        proposeDesc: `Primary Google Drive manifest endpoint unreachable on campus Wi-Fi. Propose cascades to backup Mega remote and Proxmox cache.`,
+        candidates: `1) Fetch r3mac_manifest.json from Mega backup remote  2) Activate 7-day offline signed fallback cache`,
+        probeCommand: `context.WithTimeout(15s) -> validate payload against r3mac_manifest.schema.json (v3.2.0)`,
+        probeResult: `Schema Valid: true | Checksum Verified | Offline Cache Window reset to 7 days | Verify(): PASS`,
+        composeSummary: `Stored manifest sync telemetry in local SQLite log. Notified fleet dashboard of primary remote latency.`
+      },
+      app_missing: {
+        label: `app_missing`,
+        snapshotBefore: `ModelID: iMac15,1 | OSVersion: 15.5 | FreeDiskGB: 69 | RequiredApps: [ollama, gimp] | GIMPActive: false`,
+        proposeDesc: `Entitled application missing from /Applications. Propose verifies official developer package integrity before reinstall.`,
+        candidates: `1) reinstall_app (official developer URL only)  2) verify_app_signature (Gatekeeper check)`,
+        probeCommand: `context.WithTimeout(60s) -> verify official checksum + codesign --verify --deep --strict`,
+        probeResult: `Checksum: OK | Signature: Valid | GIMPActive: true | Verify(): PASS`,
+        composeSummary: `Logged application provisioning event to local SQLite diagnostics. Enforced official-downloads-only policy.`
+      }
+    };
+
+    const audienceConfigs = {
+      student: {
+        chip: `Student · Lite Learner`,
+        price: priceFor(`student`),
+        heading: `Built for learners on everyday MacBooks`,
+        body: `Keeps 8 GB MacBook Airs and older campus Macs productive with local llama3.2:3b or queued Lite server inference, offline-first study notes, and up to 5 projects.`,
+        defaultIndustry: `education`,
+        industries: [`education`, `startup`],
+        unlocked: [`Study`, `Revise`, `Write`],
+        locked: [`Research`, `Create`],
+        specs: [
+          [`Default Model (Lite)`, `llama3.2:3b or Queued Lite Server`],
+          [`Project Quota`, `Up to 5 active projects`],
+          [`Provisioned Apps`, `Core learning & Write suite`],
+          [`Billing`, `${priceFor(`student`)} ZAR via Capitec / Paystack / Yoco`]
+        ]
+      },
+      personal: {
+        chip: `Personal · Creator / Dev`,
+        price: `R249/mo`,
+        heading: `For colourists, designers, and independent developers`,
+        body: `Unlocks official GIMP, Krita, and local AI workflows with zero cloud leakage of client work. Supports up to 20 projects and expanded Proxmox burst quota.`,
+        defaultIndustry: `creative`,
+        industries: [`creative`, `startup`, `repair_ops`],
+        unlocked: [`Study`, `Revise`, `Write`, `Research`, `Create`],
+        locked: [],
+        specs: [
+          [`Default Model (Pass)`, `llama3.1:8b on localhost:11434`],
+          [`Project Quota`, `Up to 20 active projects`],
+          [`Provisioned Apps`, `Ollama, GIMP, Krita (official URLs)`],
+          [`Support`, `Priority support & expanded server quota`]
+        ]
+      },
+      business: {
+        chip: `Business · Zoho Books Admin`,
+        price: `R499/user/mo`,
+        heading: `Managed AI workspaces with accounting and POPIA audit trails`,
+        body: `Equips SMEs, repair benches, and practices with up to 100 projects, Zoho Books synchronisation, webhook/API access, and role-based permissions.`,
+        defaultIndustry: `sme`,
+        industries: [`sme`, `repair_ops`, `healthcare`, `government`],
+        unlocked: [`Study`, `Revise`, `Write`, `Research`, `Create`],
+        locked: [],
+        specs: [
+          [`Default Model (Pass)`, `mistral:7b (Business profile)`],
+          [`Project Quota`, `Up to 100 projects + Admin Panel`],
+          [`Integrations`, `Zoho Books sync & Webhook/API access`],
+          [`Governance`, `Team roles, permissions & POPIA audit logs`]
+        ]
+      },
+      agency: {
+        chip: `Agency · Fleet & White-Label`,
+        price: priceFor(`agency`),
+        heading: `Centralised Proxmox telemetry across every client Mac`,
+        body: `Deliver white-label AI workstations to studios, schools, and SMEs. Offload constrained Macs to Proxmox VM 100 and promote verified Harness² recipes fleet-wide.`,
+        defaultIndustry: `creative`,
+        industries: [`creative`, `education`, `sme`, `repair_ops`, `healthcare`, `government`, `startup`],
+        unlocked: [`Study`, `Revise`, `Write`, `Research`, `Create`],
+        locked: [],
+        specs: [
+          [`Fleet Offload Node`, `Proxmox VM 100 (192.168.1.101:11434)`],
+          [`Project Quota`, `Unlimited projects & client workspaces`],
+          [`Branding`, `Full white-label manifest & SwiftUI theming`],
+          [`Telemetry`, `Proxmox fleet telemetry & dedicated support`]
+        ]
+      }
+    };
+
+    const industryPacks = {
+      education: {
+        name: `Education`,
+        tiles: `Study / Revise emphasis with student tier locks`,
+        policy: `Offline-first manifest caching and low-spec grading bias so older campus Macs stay usable.`
+      },
+      creative: {
+        name: `Creative`,
+        tiles: `Create-heavy with ICC colour-managed presets & FCP/Logic helpers`,
+        policy: `Higher warranty visibility and strict local inference for unreleased post-production footage.`
+      },
+      sme: {
+        name: `SME & Professional`,
+        tiles: `Write & Research focus with lightweight MDM health checks`,
+        policy: `Automated entitlement synchronisation with Paystack, Yoco, and Zoho Books billing.`
+      },
+      repair_ops: {
+        name: `Repair Ops`,
+        tiles: `Full book-in pipeline, photo QC, and live job sheets`,
+        policy: `Enforces 70% hardware / 100% software deposit rules at the skill boundary.`
+      },
+      healthcare: {
+        name: `Healthcare`,
+        tiles: `Strict local-only inference with POPIA audit log focus`,
+        policy: `Privacy-first lock: zero external model pulls or third-party cloud routing permitted.`
+      },
+      government: {
+        name: `Government / NGO`,
+        tiles: `Offline cache priority and low-bandwidth sync recipes`,
+        policy: `Full operational transparency with immutable SQLite audit trail.`
+      },
+      startup: {
+        name: `Startup`,
+        tiles: `Rapid local Ollama + Swift/TypeScript codegen bindings`,
+        policy: `Fast iteration with mandatory CI test & coverage gates before deployment.`
+      }
+    };
+
+    // Derive plan pricing/labels from the canonical manifest (single source of truth).
+    const MANIFEST = window.R3MAC_MANIFEST || null;
+    const manifestTier = (key) => (MANIFEST && MANIFEST.tiers && MANIFEST.tiers[key]) || {};
+    const priceFor = (key) => manifestTier(key).price_label || `R249 / month`;
+
+    const planDetails = {
+      student: { name: `Student`, price: priceFor(`student`), subtitle: `Lite Learner` },
+      personal: { name: `Personal`, price: priceFor(`personal`), subtitle: `Creator / Dev` },
+      business: { name: `Business`, price: priceFor(`business`), subtitle: `Zoho Books Admin` },
+      agency: { name: `Agency`, price: priceFor(`agency`), subtitle: `Fleet & White-Label` }
+    };
+
+    // Sync static price displays and config objects to the canonical manifest on load.
+    function syncPricesFromManifest() {
+      if (!MANIFEST || !MANIFEST.tiers) return;
+      const labels = {
+        student: priceFor(`student`),
+        personal: priceFor(`personal`),
+        business: priceFor(`business`),
+        agency: priceFor(`agency`)
+      };
+
+      // Audience config dynamic prices
+      Object.keys(audienceConfigs).forEach(k => {
+        if (labels[k]) audienceConfigs[k].price = labels[k];
+      });
+      if (audienceConfigs.student && audienceConfigs.student.specs) {
+        audienceConfigs.student.specs = audienceConfigs.student.specs.map(
+          ([key, val]) => [key, key === `Billing` ? `${labels.student} ZAR via Capitec / Paystack / Yoco` : val]
+        );
+      }
+
+      // Static DOM price displays (pricing cards, audience tabs, hero, entitlement form)
+      document.querySelectorAll(`[data-tier-price]`).forEach(el => {
+        const k = el.getAttribute(`data-tier-price`);
+        if (labels[k]) el.textContent = labels[k];
+      });
+      const audPrice = document.getElementById(`aud-price`);
+      if (audPrice && labels[appState.audienceKey]) audPrice.textContent = labels[appState.audienceKey];
+      const bindSelect = document.getElementById(`bind-tier`);
+      if (bindSelect) {
+        Array.from(bindSelect.options).forEach(opt => {
+          if (labels[opt.value]) {
+            const suffix = opt.textContent.includes(`(`) ? opt.textContent.slice(opt.textContent.indexOf(`(`)) : ``;
+            opt.textContent = `${planDetails[opt.value].name} — ${labels[opt.value]} ${suffix}`.trim();
+          }
+        });
+      }
+    }
+
+    // --- Helper: Read CSS token values for Chart.js ---
+    function cssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // --- Hardware Grader Logic & Dual-Input Handlers ---
+    function applyHardwarePreset(key) {
+      appState.activePreset = key;
+      if (key === `pass`) {
+        appState.ramGB = 16; appState.diskGB = 32; appState.tokSec = 22;
+      } else if (key === `lite`) {
+        appState.ramGB = 8; appState.diskGB = 14; appState.tokSec = 10;
+      } else {
+        appState.ramGB = 4; appState.diskGB = 8; appState.tokSec = 5;
+      }
+      syncAllHardwareInputs();
+      updateHardwareUI();
+      persistState();
+    }
+
+    function syncRamFromSlider(val) {
+      const n = Math.max(4, Math.min(64, Number(val) || 4));
+      appState.ramGB = n;
+      appState.activePreset = `custom`;
+      const el = document.getElementById(`input-ram`);
+      if (el) el.value = n;
+      updateHardwareUI();
+      persistState();
+    }
+    function syncRamFromNumber(val) {
+      const n = Math.max(4, Math.min(64, Number(val) || 4));
+      appState.ramGB = n;
+      appState.activePreset = `custom`;
+      const el = document.getElementById(`slider-ram`);
+      if (el) el.value = n;
+      updateHardwareUI();
+      persistState();
+    }
+
+    function syncDiskFromSlider(val) {
+      const n = Math.max(4, Math.min(120, Number(val) || 4));
+      appState.diskGB = n;
+      appState.activePreset = `custom`;
+      const el = document.getElementById(`input-disk`);
+      if (el) el.value = n;
+      updateHardwareUI();
+      persistState();
+    }
+    function syncDiskFromNumber(val) {
+      const n = Math.max(4, Math.min(120, Number(val) || 4));
+      appState.diskGB = n;
+      appState.activePreset = `custom`;
+      const el = document.getElementById(`slider-disk`);
+      if (el) el.value = n;
+      updateHardwareUI();
+      persistState();
+    }
+
+    function syncTokFromSlider(val) {
+      const n = Math.max(2, Math.min(45, Number(val) || 2));
+      appState.tokSec = n;
+      appState.activePreset = `custom`;
+      const el = document.getElementById(`input-tok`);
+      if (el) el.value = n;
+      updateHardwareUI();
+      persistState();
+    }
+    function syncTokFromNumber(val) {
+      const n = Math.max(2, Math.min(45, Number(val) || 2));
+      appState.tokSec = n;
+      appState.activePreset = `custom`;
+      const el = document.getElementById(`slider-tok`);
+      if (el) el.value = n;
+      updateHardwareUI();
+      persistState();
+    }
+
+    function syncAllHardwareInputs() {
+      const pairs = [
+        [`slider-ram`, appState.ramGB],
+        [`input-ram`, appState.ramGB],
+        [`slider-disk`, appState.diskGB],
+        [`input-disk`, appState.diskGB],
+        [`slider-tok`, appState.tokSec],
+        [`input-tok`, appState.tokSec]
+      ];
+      pairs.forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      });
+    }
+
+    function evaluateHardwareGrade(ram, disk, tok) {
+      const passOk = ram >= 16 && disk >= 20 && tok >= 15;
+      const liteOk = ram >= 8 && disk >= 10 && tok >= 8;
+
+      const bottlenecks = [];
+      if (ram < 8) bottlenecks.push(`RAM < 8 GB (${ram} GB)`);
+      else if (ram < 16) bottlenecks.push(`RAM < 16 GB Pass (${ram} GB)`);
+      if (disk < 10) bottlenecks.push(`Disk < 10 GB (${disk} GB)`);
+      else if (disk < 20) bottlenecks.push(`Disk < 20 GB Pass (${disk} GB)`);
+      if (tok < 8) bottlenecks.push(`Speed < 8 tok/s (${tok} tok/s)`);
+      else if (tok < 15) bottlenecks.push(`Speed < 15 tok/s Pass (${tok} tok/s)`);
+
+      if (passOk) {
+        return {
+          grade: `Pass`,
+          heading: `Pass — Full Local AI`,
+          chipText: `On-Device Ollama / MLX`,
+          chipClass: `chip positive`,
+          summary: `Meets all Pass thresholds. Prompts execute locally on localhost:11434 without leaving your Mac.`,
+          model: `llama3.1:8b (or mistral:7b for Business)`,
+          route: `Localhost · Zero external transmission`,
+          bottleneck: `None — all metrics clear Pass thresholds`,
+          popia: `Not required (strictly on-device)`,
+          seriesColor: cssToken(`--data-3`)
+        };
+      }
+      if (liteOk) {
+        return {
+          grade: `Lite`,
+          heading: `Lite — Compact Local AI`,
+          chipText: `Lightweight Local Model`,
+          chipClass: `chip warning`,
+          summary: `Clears Lite thresholds. Runs compact llama3.2:3b locally while avoiding memory pressure and swap thrashing.`,
+          model: `llama3.2:3b (local lightweight)`,
+          route: `Localhost · Optional queued Lite burst`,
+          bottleneck: bottlenecks.join(` · `),
+          popia: `Required only if user opts into queued burst`,
+          seriesColor: cssToken(`--data-2`)
+        };
+      }
+      return {
+        grade: `Fail`,
+        heading: `Fail — Agency Server Offload`,
+        chipText: `Proxmox VM 100 Offload`,
+        chipClass: `chip`,
+        summary: `Below Lite thresholds. To prevent thermal throttling and swap thrashing, inference offloads to Agency Proxmox VM 100.`,
+        model: `Server-hosted model on ollama-server`,
+        route: `agency-r3mac.node (192.168.1.101:11434)`,
+        bottleneck: bottlenecks.join(` · `),
+        popia: `Explicit human-in-the-loop approval required`,
+        seriesColor: cssToken(`--data-1`)
+      };
+    }
+
+    function updateHardwareUI() {
+      const presetMap = { pass: `preset-pass`, lite: `preset-lite`, fail: `preset-fail` };
+      Object.entries(presetMap).forEach(([k, id]) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.toggle(`active`, appState.activePreset === k);
+      });
+
+      const res = evaluateHardwareGrade(appState.ramGB, appState.diskGB, appState.tokSec);
+
+      const hEl = document.getElementById(`grade-heading`);
+      const cEl = document.getElementById(`grade-chip`);
+      const sEl = document.getElementById(`grade-summary`);
+      const mEl = document.getElementById(`grade-model`);
+      const rEl = document.getElementById(`grade-route`);
+      const bEl = document.getElementById(`grade-bottleneck`);
+      const pEl = document.getElementById(`grade-popia`);
+
+      if (hEl) hEl.textContent = res.heading;
+      if (cEl) {
+        cEl.textContent = res.chipText;
+        cEl.className = res.chipClass;
+      }
+      if (sEl) sEl.textContent = res.summary;
+      if (mEl) mEl.textContent = res.model;
+      if (rEl) rEl.textContent = res.route;
+      if (bEl) bEl.textContent = res.bottleneck;
+      if (pEl) pEl.textContent = res.popia;
+
+      renderHardwareChart(res.seriesColor);
+    }
+
+    function renderHardwareChart(activeColor) {
+      const canvas = document.getElementById(`hardware-chart`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const ramPct = Math.min(200, Math.round((appState.ramGB / 16) * 100));
+      const diskPct = Math.min(200, Math.round((appState.diskGB / 20) * 100));
+      const tokPct = Math.min(200, Math.round((appState.tokSec / 15) * 100));
+
+      const contextColor = cssToken(`--data-context`);
+      const gridColor = cssToken(`--outline-variant`);
+      const labelColor = cssToken(`--on-surface-variant`);
+
+      const data = {
+        labels: [`Memory (vs 16 GB)`, `Free Disk (vs 20 GB)`, `Speed (vs 15 tok/s)`],
+        datasets: [
+          {
+            label: `Your Mac (% of Pass bar)`,
+            data: [ramPct, diskPct, tokPct],
+            backgroundColor: activeColor,
+            borderRadius: 6,
+            barThickness: 18
+          },
+          {
+            label: `Pass Baseline (100%)`,
+            data: [100, 100, 100],
+            backgroundColor: contextColor,
+            borderRadius: 6,
+            barThickness: 10
+          }
+        ]
+      };
+
+      if (hwChart) {
+        hwChart.data = data;
+        hwChart.update(`none`);
+        return;
+      }
+
+      hwChart = new Chart(canvas, {
+        type: `bar`,
+        data: data,
+        options: {
+          indexAxis: `y`,
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: `bottom`,
+              labels: {
+                color: labelColor,
+                font: { family: `Inter, sans-serif`, size: 12, weight: `500` },
+                boxWidth: 12
+              }
+            }
+          },
+          scales: {
+            x: {
+              min: 0,
+              max: 200,
+              grid: { color: gridColor },
+              border: { display: false },
+              ticks: {
+                color: labelColor,
+                callback: (val) => `${val}%`
+              }
+            },
+            y: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: {
+                color: labelColor,
+                font: { family: `Inter, sans-serif`, size: 12, weight: `500` }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // --- Harness2 Self-Healing Stepper ---
+    function selectFault(key) {
+      appState.faultKey = key;
+      appState.phaseIndex = 0;
+      updateHarnessUI();
+      persistState();
+    }
+
+    function selectPhase(idx) {
+      appState.phaseIndex = idx;
+      updateHarnessUI();
+      persistState();
+    }
+
+    function runFullHarnessCycle() {
+      const nextPhase = (appState.phaseIndex + 1) % 3;
+      appState.phaseIndex = nextPhase;
+      updateHarnessUI();
+      persistState();
+    }
+
+    function updateHarnessUI() {
+      const faultIds = {
+        ollama_not_running: `fault-ollama`,
+        model_missing: `fault-model`,
+        disk_full: `fault-disk`,
+        manifest_outdated: `fault-manifest`
+      };
+      Object.entries(faultIds).forEach(([k, id]) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.toggle(`active`, appState.faultKey === k);
+      });
+
+      for (let i = 0; i < 3; i++) {
+        const card = document.getElementById(`phase-btn-${i}`);
+        if (card) {
+          const isActive = appState.phaseIndex === i;
+          card.classList.toggle(`active`, isActive);
+          card.setAttribute(`aria-selected`, isActive ? `true` : `false`);
+        }
+      }
+
+      const sc = faultScenarios[appState.faultKey] || faultScenarios.ollama_not_running;
+      const titleEl = document.getElementById(`harness-phase-title`);
+      const descEl = document.getElementById(`harness-phase-desc`);
+      const metricsEl = document.getElementById(`harness-metrics`);
+      const termEl = document.getElementById(`harness-terminal`);
+      const stepBtn = document.getElementById(`btn-run-cycle`);
+
+      const phaseNames = [`Phase 1: Propose Candidates`, `Phase 2: Probe in Sandbox`, `Phase 3: Compose & Promote`];
+      if (titleEl) titleEl.textContent = phaseNames[appState.phaseIndex];
+      if (stepBtn) {
+        stepBtn.textContent = appState.phaseIndex === 2 ? `Restart cycle (Propose)` : `Advance to Phase ${appState.phaseIndex + 2}`;
+      }
+
+      if (appState.phaseIndex === 0) {
+        if (descEl) descEl.textContent = sc.proposeDesc;
+        if (metricsEl) {
+          metricsEl.innerHTML = `
+            <li><span class="spec-key">Failure Signature</span><span class="spec-val">${sc.label}</span></li>
+            <li><span class="spec-key">Proposed Candidates</span><span class="spec-val">${sc.candidates}</span></li>
+            <li><span class="spec-key">Next Step</span><span class="spec-val">Isolated dry-run Probe</span></li>
+          `;
+        }
+        if (termEl) {
+          termEl.innerHTML = `
+            <div class="terminal-line terminal-muted">$ r3mac-engine heal --fault ${sc.label} --phase propose</div>
+            <div class="terminal-line">[snapshot] ${sc.snapshotBefore}</div>
+            <div class="terminal-line terminal-accent">[propose] Mapped signature -> r3mac_manifest.json repair_actions</div>
+            <div class="terminal-line">[candidates] ${sc.candidates}</div>
+          `;
+        }
+      } else if (appState.phaseIndex === 1) {
+        if (descEl) descEl.textContent = `Executes the leading remediation candidate inside an isolated dry-run with strict timeout enforcement and automatic Rollback().`;
+        if (metricsEl) {
+          metricsEl.innerHTML = `
+            <li><span class="spec-key">Failure Signature</span><span class="spec-val">${sc.label}</span></li>
+            <li><span class="spec-key">Bounded Context</span><span class="spec-val">${sc.probeCommand}</span></li>
+            <li><span class="spec-key">Verification</span><span class="spec-val">${sc.probeResult}</span></li>
+          `;
+        }
+        if (termEl) {
+          termEl.innerHTML = `
+            <div class="terminal-line terminal-muted">$ r3mac-engine heal --fault ${sc.label} --phase probe</div>
+            <div class="terminal-line">[sandbox] ${sc.probeCommand}</div>
+            <div class="terminal-line">[re-observe] Re-running DetectSystem() &amp; endpoint health check...</div>
+            <div class="terminal-line terminal-ok">[verify] ${sc.probeResult}</div>
+          `;
+        }
+      } else {
+        if (descEl) descEl.textContent = `Commits the verified outcome to local SQLite diagnostics and promotes reusable repair recipes to the Agency fleet library.`;
+        if (metricsEl) {
+          metricsEl.innerHTML = `
+            <li><span class="spec-key">Failure Signature</span><span class="spec-val">${sc.label}</span></li>
+            <li><span class="spec-key">Local Audit Sink</span><span class="spec-val">Committed to SQLite LibrarySink</span></li>
+            <li><span class="spec-key">Fleet Learning</span><span class="spec-val">Promoted to central manifest library</span></li>
+          `;
+        }
+        if (termEl) {
+          termEl.innerHTML = `
+            <div class="terminal-line terminal-muted">$ r3mac-engine heal --fault ${sc.label} --phase compose</div>
+            <div class="terminal-line terminal-ok">[compose] ${sc.composeSummary}</div>
+            <div class="terminal-line terminal-accent">[status] Workstation healthy · Ready for next Six Jobs cycle</div>
+          `;
+        }
+      }
+    }
+
+    // --- Target Audiences & Industry Packs ---
+    function selectAudience(key) {
+      appState.audienceKey = key;
+      const cfg = audienceConfigs[key] || audienceConfigs.student;
+      if (!cfg.industries.includes(appState.industryKey)) {
+        appState.industryKey = cfg.defaultIndustry;
+      }
+      updateAudienceUI();
+      persistState();
+    }
+
+    function selectIndustry(key) {
+      appState.industryKey = key;
+      updateAudienceUI();
+      persistState();
+    }
+
+    function updateAudienceUI() {
+      const btnIds = {
+        student: `aud-student`,
+        personal: `aud-personal`,
+        business: `aud-business`,
+        agency: `aud-agency`
+      };
+      Object.entries(btnIds).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle(`active`, appState.audienceKey === k);
+      });
+
+      const cfg = audienceConfigs[appState.audienceKey] || audienceConfigs.student;
+      const chipEl = document.getElementById(`aud-tier-chip`);
+      const priceEl = document.getElementById(`aud-price`);
+      const headEl = document.getElementById(`aud-heading`);
+      const bodyEl = document.getElementById(`aud-body`);
+      const pillsEl = document.getElementById(`industry-pills`);
+      const overlayEl = document.getElementById(`industry-overlay-box`);
+      const wsEl = document.getElementById(`workspace-preview`);
+      const specsEl = document.getElementById(`aud-specs`);
+
+      if (chipEl) chipEl.textContent = cfg.chip;
+      if (priceEl) priceEl.textContent = cfg.price;
+      if (headEl) headEl.textContent = cfg.heading;
+      if (bodyEl) bodyEl.textContent = cfg.body;
+
+      if (pillsEl) {
+        pillsEl.innerHTML = cfg.industries.map((indKey) => {
+          const ind = industryPacks[indKey];
+          const activeClass = indKey === appState.industryKey ? ` active` : ``;
+          return `<button type="button" class="pill-btn${activeClass}" onclick="selectIndustry('${indKey}')">${ind.name}</button>`;
+        }).join(``);
+      }
+
+      const activePack = industryPacks[appState.industryKey] || industryPacks[cfg.defaultIndustry];
+      if (overlayEl && activePack) {
+        overlayEl.innerHTML = `
+          <div style="font-weight: 600; color: var(--on-surface); margin-bottom: var(--space-xs);">${activePack.name} Pack Overlay</div>
+          <div style="font-size: 0.875rem; color: var(--on-surface-variant); margin-bottom: var(--space-xs);"><strong>Tiles &amp; Recipes:</strong> ${activePack.tiles}</div>
+          <div style="font-size: 0.875rem; color: var(--on-surface-variant);"><strong>Policy Guardrail:</strong> ${activePack.policy}</div>
+        `;
+      }
+
+      if (wsEl) {
+        const allTiles = [
+          { name: `Study`, desc: `Local notes & study prompts` },
+          { name: `Revise`, desc: `Offline-first spaced review` },
+          { name: `Write`, desc: `Drafting with local citations` },
+          { name: `Research`, desc: `Deep multi-document synthesis` },
+          { name: `Create`, desc: `GIMP, Krita & studio tools` }
+        ];
+        wsEl.innerHTML = allTiles.map((tile) => {
+          const isUnlocked = cfg.unlocked.includes(tile.name);
+          return `
+            <div class="ws-tile${isUnlocked ? `` : ` locked`}">
+              <div class="ws-tile-head">
+                <span class="ws-tile-name">${tile.name}</span>
+                <span class="chip ${isUnlocked ? `positive` : `neutral`}">${isUnlocked ? `Active` : `Locked`}</span>
+              </div>
+              <div style="font-size: 0.8125rem; color: var(--on-surface-variant);">
+                ${isUnlocked ? tile.desc : `Upgrade via wa.me/27620460983`}
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      if (specsEl) {
+        specsEl.innerHTML = cfg.specs.map(([k, v]) => `
+          <li><span class="spec-key">${k}</span><span class="spec-val">${v}</span></li>
+        `).join(``);
+      }
+    }
+
+    // --- Pricing & Entitlement Binding ---
+    function choosePlan(planKey) {
+      appState.selectedPlan = planKey;
+      const selectEl = document.getElementById(`bind-tier`);
+      if (selectEl) selectEl.value = planKey;
+      updatePlanCardsUI();
+      persistState();
+      const panel = document.getElementById(`entitlement-panel`);
+      if (panel) panel.scrollIntoView({ behavior: `smooth`, block: `nearest` });
+    }
+
+    function syncPlanFromSelect(planKey) {
+      appState.selectedPlan = planKey;
+      updatePlanCardsUI();
+      persistState();
+    }
+
+    function updatePlanCardsUI() {
+      [`student`, `personal`, `business`, `agency`].forEach((k) => {
+        const card = document.getElementById(`card-${k}`);
+        if (card) card.classList.toggle(`selected-tier`, appState.selectedPlan === k);
+      });
+    }
+
+    function handleEntitlementSubmit(event) {
+      event.preventDefault();
+      const emailEl = document.getElementById(`bind-email`);
+      const macEl = document.getElementById(`bind-mac`);
+      const railEl = document.getElementById(`bind-rail`);
+      const popiaEl = document.getElementById(`bind-popia`);
+      const statusEl = document.getElementById(`entitlement-status`);
+      const exportBtn = document.getElementById(`btn-export-entitlement`);
+
+      const email = emailEl ? emailEl.value.trim() : ``;
+      const macId = macEl && macEl.value.trim() ? macEl.value.trim() : `macbook-unnamed`;
+      const rail = railEl ? railEl.value : `Capitec Direct (ZAR)`;
+      const consented = popiaEl ? popiaEl.checked : false;
+
+      if (!email || !email.includes(`@`) || !email.includes(`.`)) {
+        if (statusEl) {
+          statusEl.className = `status-banner error visible`;
+          statusEl.textContent = `Enter a valid subscriber email address (for example, learner@domain.co.za) to bind an entitlement record.`;
+        }
+        return;
+      }
+
+      if (!consented) {
+        if (statusEl) {
+          statusEl.className = `status-banner error visible`;
+          statusEl.textContent = `Explicit POPIA consent is required before binding your subscription and device entitlement record.`;
+        }
+        return;
+      }
+
+      const plan = planDetails[appState.selectedPlan] || planDetails.student;
+      const timestamp = new Date().toISOString().slice(0, 19).replace(`T`, ` `) + ` UTC`;
+
+      appState.email = email;
+      appState.macId = macId;
+      appState.paymentRail = rail;
+      appState.popiaConsent = true;
+      appState.boundReceipt = {
+        tier: plan.name,
+        price: plan.price,
+        email: email,
+        macId: macId,
+        rail: rail,
+        hardwareGrade: evaluateHardwareGrade(appState.ramGB, appState.diskGB, appState.tokSec).grade,
+        timestamp: timestamp
+      };
+
+      if (statusEl) {
+        statusEl.className = `status-banner success visible`;
+        statusEl.innerHTML = `<strong>Entitlement preview bound.</strong> Tier: ${plan.name} (${plan.price}) · Mac ID: <span class="mono-code">${macId}</span> · Rail: ${rail} · POPIA consent recorded (${timestamp}).`;
+      }
+      if (exportBtn) exportBtn.disabled = false;
+      persistState();
+    }
+
+    function exportEntitlementReceipt() {
+      const r = appState.boundReceipt;
+      if (!r) return;
+      const text = [
+        `r3mac Learner Hub — Entitlement Binding Preview`,
+        `--------------------------------------------------`,
+        `Tier:             ${r.tier} (${r.price})`,
+        `Subscriber Email: ${r.email}`,
+        `Workspace/Mac ID: ${r.macId}`,
+        `Billing Rail:     ${r.rail}`,
+        `Simulated Grade:  ${r.hardwareGrade}`,
+        `POPIA Consent:    Confirmed (${r.timestamp})`,
+        `Manifest Version: v3.2.0 (7-day offline cache supported)`
+      ].join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: text,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `r3mac-entitlement-${r.macId}.txt`
+        });
+      } else {
+        const statusEl = document.getElementById(`entitlement-status`);
+        if (statusEl) {
+          statusEl.className = `status-banner success visible`;
+          statusEl.textContent = `Receipt prepared for ${r.macId} (${r.tier} · ${r.price}).`;
+        }
+      }
+    }
+
+    function resetEntitlementForm(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm clear`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Clear`;
+      }
+      appState.email = ``;
+      appState.macId = ``;
+      appState.popiaConsent = false;
+      appState.boundReceipt = null;
+
+      const emailEl = document.getElementById(`bind-email`);
+      const macEl = document.getElementById(`bind-mac`);
+      const popiaEl = document.getElementById(`bind-popia`);
+      const statusEl = document.getElementById(`entitlement-status`);
+      const exportBtn = document.getElementById(`btn-export-entitlement`);
+
+      if (emailEl) emailEl.value = ``;
+      if (macEl) macEl.value = ``;
+      if (popiaEl) popiaEl.checked = false;
+      if (statusEl) {
+        statusEl.className = `status-banner`;
+        statusEl.textContent = ``;
+      }
+      if (exportBtn) exportBtn.disabled = true;
+      persistState();
+    }
+
+    // --- State Persistence (notebookAppApi) ---
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Non-fatal in preview environments
+        }
+      }
+    }
+
+    function restoreFromState(saved) {
+      if (!saved || typeof saved !== `object`) return;
+      if (typeof saved.ramGB === `number`) appState.ramGB = saved.ramGB;
+      if (typeof saved.diskGB === `number`) appState.diskGB = saved.diskGB;
+      if (typeof saved.tokSec === `number`) appState.tokSec = saved.tokSec;
+      if (saved.activePreset) appState.activePreset = saved.activePreset;
+      if (saved.faultKey && faultScenarios[saved.faultKey]) appState.faultKey = saved.faultKey;
+      if (typeof saved.phaseIndex === `number`) appState.phaseIndex = saved.phaseIndex;
+      if (saved.audienceKey && audienceConfigs[saved.audienceKey]) appState.audienceKey = saved.audienceKey;
+      if (saved.industryKey && industryPacks[saved.industryKey]) appState.industryKey = saved.industryKey;
+      if (saved.selectedPlan && planDetails[saved.selectedPlan]) appState.selectedPlan = saved.selectedPlan;
+      if (saved.paymentRail) appState.paymentRail = saved.paymentRail;
+      if (typeof saved.email === `string`) appState.email = saved.email;
+      if (typeof saved.macId === `string`) appState.macId = saved.macId;
+      if (typeof saved.popiaConsent === `boolean`) appState.popiaConsent = saved.popiaConsent;
+      if (saved.boundReceipt) appState.boundReceipt = saved.boundReceipt;
+
+      const selectTier = document.getElementById(`bind-tier`);
+      const selectRail = document.getElementById(`bind-rail`);
+      const emailEl = document.getElementById(`bind-email`);
+      const macEl = document.getElementById(`bind-mac`);
+      const popiaEl = document.getElementById(`bind-popia`);
+      const exportBtn = document.getElementById(`btn-export-entitlement`);
+      const statusEl = document.getElementById(`entitlement-status`);
+
+      if (selectTier) selectTier.value = appState.selectedPlan;
+      if (selectRail) selectRail.value = appState.paymentRail;
+      if (emailEl) emailEl.value = appState.email;
+      if (macEl) macEl.value = appState.macId;
+      if (popiaEl) popiaEl.checked = appState.popiaConsent;
+
+      if (appState.boundReceipt && statusEl && exportBtn) {
+        const r = appState.boundReceipt;
+        statusEl.className = `status-banner success visible`;
+        statusEl.innerHTML = `<strong>Restored entitlement preview.</strong> Tier: ${r.tier} (${r.price}) · Mac ID: <span class="mono-code">${r.macId}</span> · Rail: ${r.rail} · POPIA consent recorded (${r.timestamp}).`;
+        exportBtn.disabled = false;
+      }
+    }
+
+    // --- Scroll Reveals ---
+    function initReveals() {
+      const items = document.querySelectorAll(`.reveal`);
+      if (!(`IntersectionObserver` in window)) {
+        items.forEach((el) => el.classList.add(`is-visible`));
+        return;
+      }
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      items.forEach((el) => obs.observe(el));
+    }
+
+    // --- Initialization ---
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) restoreFromState(saved);
+        } catch (err) {
+          // Continue with defaults
+        }
+      }
+
+      syncPricesFromManifest();
+      syncAllHardwareInputs();
+      updateHardwareUI();
+      updateHarnessUI();
+      updateAudienceUI();
+      updatePlanCardsUI();
+      initReveals();
+
+      if (typeof lucide !== `undefined` && typeof lucide.createIcons === `function`) {
+        lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

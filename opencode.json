@@ -2,5 +2,29 @@
   "$schema": "https://opencode.ai/config.json",
   "instructions": [
     "AGENTS.md"
-  ]
+  ],
+  "mcp": {
+    "servers": {
+      "agentmemory-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "@agentmemory/mcp"]
+      },
+      "ai-memory": {
+        "type": "local",
+        "command": ["npx", "-y", "ai-memory"]
+      },
+      "agent-desktop": {
+        "type": "local",
+        "command": ["npx", "-y", "agent-desktop-mcp"]
+      },
+      "search-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "search-mcp"]
+      },
+      "opencommit-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "opencommit"]
+      }
+    }
+  }
 }
