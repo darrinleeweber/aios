@@ -403,7 +403,7 @@ public enum SessionType: String, Codable, CaseIterable {
 }
 
 /// A flashcard with SM-2 spaced repetition scheduling.
-public struct Flashcard: Codable, Equatable {
+public struct Flashcard: Codable, Equatable, Identifiable {
     public let id: UUID
     public var question: String
     public var answer: String
@@ -609,5 +609,45 @@ public struct ResearchInsight: Codable, Equatable, Identifiable {
         self.content = content
         self.sourceIds = sourceIds
         self.confidence = confidence
+    }
+}
+
+// MARK: - Revision Models (Revise tab)
+
+/// A saved revision of text with before/after state for version history.
+public struct Revision: Codable, Equatable, Identifiable {
+    public let id: UUID
+    public let original: String
+    public let revised: String
+    public let createdAt: Date
+    public var isAccepted: Bool
+
+    public init(id: UUID = UUID(), original: String, revised: String,
+                createdAt: Date = Date(), isAccepted: Bool = false) {
+        self.id = id
+        self.original = original
+        self.revised = revised
+        self.createdAt = createdAt
+        self.isAccepted = isAccepted
+    }
+}
+
+// MARK: - Generated Content Model (Create tab)
+
+/// A piece of AI-generated content with metadata for export.
+public struct GeneratedContent: Codable, Equatable, Identifiable {
+    public let id: UUID
+    public let prompt: String
+    public let contentType: String
+    public let text: String
+    public let createdAt: Date
+
+    public init(id: UUID = UUID(), prompt: String, contentType: String,
+                text: String, createdAt: Date = Date()) {
+        self.id = id
+        self.prompt = prompt
+        self.contentType = contentType
+        self.text = text
+        self.createdAt = createdAt
     }
 }

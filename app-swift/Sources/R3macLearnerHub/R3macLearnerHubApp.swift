@@ -31,6 +31,7 @@ final class HubStore: ObservableObject {
     @Published private(set) var checkStore = CheckStore()
     @Published private(set) var installStore = InstallStore()
     @Published private(set) var billingStore = BillingStore()
+    @Published var learningStore = LearningStore()
 
     // MARK: Helpers ------------------------------------------------------------
     var manifest: Manifest?               { manifestStore.manifest }
@@ -783,14 +784,26 @@ struct MainWorkspaceView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Flashcards").font(.headline)
-                        StudyCardView(question: "What is r3mac?", answer: "A learner hub for AI-assisted study tools.")
-                        StudyCardView(question: "What tiers are available?", answer: "Free, Student, Personal, Business, Agency.")
-                        Text("No flashcards yet. Add one below.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.top, 20)
+                        HStack {
+                            Text("Flashcards").font(.headline)
+                            Spacer()
+                            Text("\(store.learningStore.flashcards.count) cards")
+                                .font(.caption2).foregroundColor(.secondary)
+                        }
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 10) {
+                                ForEach(store.learningStore.flashcards) { card in
+                                    StudyCardView(
+                                        question: card.question,
+                                        answer: card.answer,
+                                        dueText: card.isDue ? "Due now" : "Scheduled",
+                                        onRecall: { store.learningStore.reviewFlashcard(id: card.id, quality: 5) },
+                                        onReviewAgain: { store.learningStore.reviewFlashcard(id: card.id, quality: 2) }
+                                    )
+                                }
+                            }
+                        }
+                        .frame(maxHeight: 320)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(20)
@@ -798,13 +811,32 @@ struct MainWorkspaceView: View {
                     .cornerRadius(12)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("My Notes").font(.headline)
-                        TextEditor(text: $store.draftText)
+                        HStack {
+                            Text("My Notes").font(.headline)
+                            Spacer()
+                            Button("Save Note") { store.learningStore.saveNote() }
+                                .buttonStyle(.bordered).controlSize(.small).tint(cyan)
+                        }
+                        TextEditor(text: $store.learningStore.noteDraft)
                             .font(.body)
-                            .frame(minHeight: 200)
+                            .frame(minHeight: 180)
                             .padding(8)
                             .background(Color(white: 0.05))
                             .cornerRadius(8)
+                        Button {
+                            store.learningStore.generateFlashcardsFromNote()
+                        } label: {
+                            Label("Generate Flashcards from Note", systemImage: "sparkles")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(cyan)
+                        .disabled(store.learningStore.noteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        if let err = store.learningStore.lastError {
+                            Text(err).font(.caption2).foregroundColor(.red)
+                        } else if !store.learningStore.statusMessage.isEmpty {
+                            Text(store.learningStore.statusMessage).font(.caption2).foregroundColor(.secondary)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(20)
@@ -829,11 +861,16 @@ struct MainWorkspaceView: View {
                 }
                 Spacer()
                 Button("Enhance with AI") {
-                    store.runGoCheck(simulateLite: false)
+                    if let enhanced = store.learningStore.enhanceWriting(store.draftText) {
+                        store.draftText = enhanced
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(cyan)
-                .disabled(store.isLiteMode)
+                .disabled(store.draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let err = store.learningStore.lastError {
+                    Text(err).font(.caption2).foregroundColor(.red)
+                }
             }
 
             VStack(alignment: .leading, spacing: 12) {
@@ -942,7 +979,7 @@ struct MainWorkspaceView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Original").font(.headline)
-                    TextEditor(text: .constant("The quick brown fox jumps over the lazy dog."))
+                    TextEditor(text: $store.learningStore.originalDraft)
                         .font(.body)
                         .frame(height: 100)
                         .padding(8)
@@ -965,7 +1002,7 @@ struct MainWorkspaceView: View {
                             .foregroundColor(.green)
                             .cornerRadius(4)
                     }
-                    TextEditor(text: .constant("The swift brown fox leaps gracefully over the lazy dog."))
+                    TextEditor(text: $store.learningStore.revisedDraft)
                         .font(.body)
                         .frame(height: 100)
                         .padding(8)
@@ -978,15 +1015,63 @@ struct MainWorkspaceView: View {
                 .cornerRadius(12)
 
                 HStack(spacing: 12) {
-                    Button("Accept Changes") { }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.green)
-                    Button("Reject") { }
-                        .buttonStyle(.bordered)
-                        .tint(.red)
-                    Button("Request Revision") { }
-                        .buttonStyle(.borderedProminent)
-                        .tint(cyan)
+                    Button("Accept Changes") {
+                        store.learningStore.saveRevision()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
+                    Button("Reject") {
+                        store.learningStore.revisedDraft = store.learningStore.originalDraft
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.red)
+                    Button("Save Version") {
+                        store.learningStore.saveRevision()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(cyan)
+                }
+
+                // Version history
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Version History").font(.headline)
+                        Spacer()
+                        Text("\(store.learningStore.revisions.count) versions")
+                            .font(.caption2).foregroundColor(.secondary)
+                    }
+                    if store.learningStore.revisions.isEmpty {
+                        Text("No saved revisions yet. Edit the Revised text and tap Save Version.")
+                            .font(.caption).foregroundColor(.secondary)
+                    } else {
+                        ForEach(store.learningStore.revisions) { rev in
+                            HStack(alignment: .top, spacing: 10) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(rev.revised)
+                                        .font(.subheadline)
+                                        .lineLimit(2)
+                                    Text(DateFormatter.localizedString(from: rev.createdAt, dateStyle: .short, timeStyle: .short))
+                                        .font(.caption2).foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Button("Accept") { store.learningStore.acceptRevision(rev) }
+                                    .buttonStyle(.bordered).controlSize(.small).tint(.green)
+                                Button("Reject") { store.learningStore.rejectRevision(rev) }
+                                    .buttonStyle(.bordered).controlSize(.small).tint(.red)
+                            }
+                            .padding(10)
+                            .background(Color.white.opacity(0.04))
+                            .cornerRadius(8)
+                        }
+                    }
+                }
+                .padding(16)
+                .background(card)
+                .cornerRadius(12)
+
+                if !store.learningStore.statusMessage.isEmpty {
+                    Text(store.learningStore.statusMessage)
+                        .font(.caption).foregroundColor(.secondary)
                 }
             }
 
@@ -1010,7 +1095,7 @@ struct MainWorkspaceView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Content Type").font(.headline)
-                    Picker("Type", selection: .constant("Article")) {
+                    Picker("Type", selection: $store.learningStore.selectedContentType) {
                         Text("Article").tag("Article")
                         Text("Blog Post").tag("Blog Post")
                         Text("Social Media").tag("Social Media")
@@ -1025,17 +1110,18 @@ struct MainWorkspaceView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Prompt").font(.headline)
-                    TextField("What would you like to create?", text: .constant(""))
+                    TextField("What would you like to create?", text: $store.learningStore.createPrompt)
                         .textFieldStyle(.plain)
                         .padding(12)
                         .background(Color(white: 0.05))
                         .cornerRadius(8)
                     Button("Generate Content") {
-                        store.runGoCheck(simulateLite: false)
+                        store.learningStore.generateContent()
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(cyan)
                     .frame(maxWidth: .infinity)
+                    .disabled(store.learningStore.createPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(16)
@@ -1043,18 +1129,50 @@ struct MainWorkspaceView: View {
                 .cornerRadius(12)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Generated Content").font(.headline)
-                    Text("No content generated yet. Enter a prompt and click Generate Content.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(40)
-                    TextEditor(text: .constant(""))
-                        .font(.body)
-                        .frame(minHeight: 200)
-                        .padding(8)
+                    HStack {
+                        Text("Generated Content").font(.headline)
+                        Spacer()
+                        Text("\(store.learningStore.generatedContent.count) generated")
+                            .font(.caption2).foregroundColor(.secondary)
+                    }
+                    if let latest = store.learningStore.generatedContent.first {
+                        ScrollView {
+                            Text(latest.text)
+                                .font(.body)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                        }
+                        .frame(minHeight: 140, maxHeight: 260)
+                        .padding(10)
                         .background(Color(white: 0.05))
                         .cornerRadius(8)
+
+                        HStack(spacing: 8) {
+                            Text("Export as:").font(.caption).foregroundColor(.secondary)
+                            ForEach(["md", "pdf", "txt"], id: \.self) { fmt in
+                                Button(fmt.uppercased()) {
+                                    store.learningStore.exportContent(latest, format: fmt)
+                                }
+                                .buttonStyle(.bordered).controlSize(.small).tint(cyan)
+                            }
+                            Spacer()
+                            Button("Clear") {
+                                store.learningStore.generatedContent.removeAll()
+                            }
+                            .buttonStyle(.bordered).controlSize(.small).tint(.red)
+                        }
+                    } else {
+                        Text("No content generated yet. Enter a prompt and click Generate Content.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(40)
+                    }
+                    if let err = store.learningStore.lastError {
+                        Text(err).font(.caption2).foregroundColor(.red)
+                    } else if !store.learningStore.statusMessage.isEmpty {
+                        Text(store.learningStore.statusMessage).font(.caption2).foregroundColor(.secondary)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(16)
@@ -1071,16 +1189,43 @@ struct MainWorkspaceView: View {
     private struct StudyCardView: View {
         let question: String
         let answer: String
+        var dueText: String? = nil
+        var onRecall: (() -> Void)? = nil
+        var onReviewAgain: (() -> Void)? = nil
+        @State private var showAnswer = false
 
         var body: some View {
             VStack(alignment: .leading, spacing: 8) {
-                Text(question)
-                    .font(.subheadline.bold())
-                    .foregroundColor(.cyan)
+                HStack {
+                    Text(question)
+                        .font(.subheadline.bold())
+                        .foregroundColor(.cyan)
+                    Spacer()
+                    if let dueText {
+                        Text(dueText)
+                            .font(.caption2)
+                            .foregroundColor(dueText == "Due now" ? .orange : .secondary)
+                    }
+                }
                 Divider()
-                Text(answer)
-                    .font(.subheadline)
-                    .foregroundColor(.gray)
+                if showAnswer {
+                    Text(answer)
+                        .font(.subheadline)
+                        .foregroundColor(.gray)
+                    if let onRecall, let onReviewAgain {
+                        HStack(spacing: 8) {
+                            Button("Got it") { onRecall(); showAnswer = false }
+                                .buttonStyle(.bordered).controlSize(.small).tint(.green)
+                            Button("Review again") { onReviewAgain(); showAnswer = false }
+                                .buttonStyle(.bordered).controlSize(.small).tint(.orange)
+                        }
+                    }
+                } else {
+                    Button("Show answer") { showAnswer = true }
+                        .buttonStyle(.plain)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
             }
             .padding(12)
             .background(Color.white.opacity(0.05))
