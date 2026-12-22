@@ -58,6 +58,11 @@ jobs:
         working-directory: ./services/control-plane-api
         env:
           PAYSTACK_SECRET_KEY: sk_test_ci_secret_key_1234567890
+          PAYPAL_CLIENT_ID: ${{ secrets.PAYPAL_CLIENT_ID }}
+          PAYPAL_CLIENT_SECRET: ${{ secrets.PAYPAL_CLIENT_SECRET }}
+          PAYPAL_WEBHOOK_ID: ${{ secrets.PAYPAL_WEBHOOK_ID }}
+          PAYPAL_API_BASE: ${{ secrets.PAYPAL_API_BASE }}
+          PAYPAL_SANDBOX: ${{ secrets.PAYPAL_SANDBOX }}
 
       - name: Build Go engine
         run: |
