@@ -1,5 +1,4 @@
 name: Build r3mac Learner Hub
-
 on:
   push:
     branches: [ main ]
