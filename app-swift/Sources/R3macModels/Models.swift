@@ -8,13 +8,95 @@ import SwiftUI
 
 public struct Manifest: Codable {
     public let manifestVersion: String
+    public let manifestId: String?
     public let lastUpdated: String
+    public let updated: String?
+    public let updatedBy: String?
+    public let minAppVersion: String?
+    public let forceUpdateBelow: String?
     public let whatsappContact: String
     public let agencyNode: AgencyNode
     public let gradingRules: GradingRules
     public let models: [String: ModelSpec]
+    public let healthRules: [String: HealthRule]?
+    public let repairActions: [RepairAction]?
+    public let mcpServers: [String: MCPServer]?
+    public let agentSkills: [String: [String: String]]?
     public let apps: [AppSpec]
     public let tiers: [String: TierSpec]
+
+    enum CodingKeys: String, CodingKey {
+        case manifestVersion = "manifest_version"
+        case manifestId = "manifest_id"
+        case lastUpdated = "last_updated"
+        case updated
+        case updatedBy = "updated_by"
+        case minAppVersion = "min_app_version"
+        case forceUpdateBelow = "force_update_below"
+        case whatsappContact = "whatsapp_contact"
+        case agencyNode = "agency_node"
+        case gradingRules = "grading_rules"
+        case models
+        case healthRules = "health_rules"
+        case repairActions = "repair_actions"
+        case mcpServers = "mcp_servers"
+        case agentSkills = "agent_skills"
+        case apps
+        case tiers
+    }
+}
+
+public struct HealthRule: Codable {
+    public let minRamGB: Int?
+    public let minDiskFreeGB: Int?
+    public let minTokensPerSec: Int?
+    public let defaultModel: String?
+    public let action: String?
+    public let fallback: String?
+
+    enum CodingKeys: String, CodingKey {
+        case minRamGB = "min_ram_gb"
+        case minDiskFreeGB = "min_disk_free_gb"
+        case minTokensPerSec = "min_tokens_per_sec"
+        case defaultModel = "default_model"
+        case action
+        case fallback
+    }
+}
+
+public struct RepairAction: Codable, Identifiable {
+    public let id: String
+    public let issue: String
+    public let label: String
+    public let fix: String
+
+    public init(issue: String, label: String, fix: String) {
+        self.id = issue
+        self.issue = issue
+        self.label = label
+        self.fix = fix
+    }
+}
+
+public struct MCPServer: Codable, Identifiable {
+    public let id: String
+    public let name: String
+    public let package: String
+    public let description: String
+    public let tools: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case name, package, description, tools
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.name = try c.decode(String.self, forKey: .name)
+        self.package = try c.decode(String.self, forKey: .package)
+        self.description = try c.decode(String.self, forKey: .description)
+        self.tools = try c.decode([String].self, forKey: .tools)
+        self.id = self.package
+    }
 }
 
 public struct AgencyNode: Codable {
@@ -93,18 +175,42 @@ public struct TierSpec: Codable {
     public let label: String
     public let badge: String
     public let priceLabel: String
+    public let priceType: String?
     public let recommended: Bool
     public let description: String
     public let tilesUnlocked: [String]
+    public let tilesLocked: [String]?
+    public let apps: [String]?
+    public let models: [String]?
+    public let mcps: [String]?
+    public let skills: [String]?
+    public let maxMacs: Int?
     public let upgradePath: String
 
-    public init(label: String, badge: String, priceLabel: String, recommended: Bool, description: String, tilesUnlocked: [String], upgradePath: String) {
+    enum CodingKeys: String, CodingKey {
+        case label, badge, recommended, description, apps, models, mcps, skills
+        case priceLabel = "price_label"
+        case priceType = "price_type"
+        case tilesUnlocked = "tiles_unlocked"
+        case tilesLocked = "tiles_locked"
+        case maxMacs = "max_macs"
+        case upgradePath = "upgrade_path"
+    }
+
+    public init(label: String, badge: String, priceLabel: String, priceType: String? = nil, recommended: Bool, description: String, tilesUnlocked: [String], tilesLocked: [String]? = nil, apps: [String]? = nil, models: [String]? = nil, mcps: [String]? = nil, skills: [String]? = nil, maxMacs: Int? = nil, upgradePath: String) {
         self.label = label
         self.badge = badge
         self.priceLabel = priceLabel
+        self.priceType = priceType
         self.recommended = recommended
         self.description = description
         self.tilesUnlocked = tilesUnlocked
+        self.tilesLocked = tilesLocked
+        self.apps = apps
+        self.models = models
+        self.mcps = mcps
+        self.skills = skills
+        self.maxMacs = maxMacs
         self.upgradePath = upgradePath
     }
 }

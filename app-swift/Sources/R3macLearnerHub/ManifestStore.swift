@@ -70,7 +70,8 @@ final class ManifestStore: ObservableObject {
                 "study": "book.fill", "write": "square.and.pencil", "research": "magnifyingglass",
                 "revise": "arrow.triangle.2.circlepath", "create": "sparkles", "gimp": "photo.on.rectangle",
                 "krita": "paintbrush.pointed.fill", "workflows": "point.3.connected.trianglepath.dotted",
-                "zoho": "doc.text.fill", "admin": "shield.lefthalf.filled"
+                "zoho": "doc.text.fill", "invoices": "receipt.fill", "clients": "person.3.fill",
+                "admin": "shield.lefthalf.filled"
             ]
             for app in apps {
                 if let tier = tier(forKey: app.minTier, from: decoded), let symbol = symbolMap[app.id] {
@@ -80,6 +81,27 @@ final class ManifestStore: ObservableObject {
             }
             self.appCatalog = rebuilt.isEmpty ? LearnerAppTile.catalog : rebuilt
         }
+    }
+
+    /// Manifest-driven version gating. Returns true if the running app version
+    /// is below `force_update_below`.
+    var requiresForcedUpdate: Bool {
+        guard let threshold = manifest?.forceUpdateBelow,
+              let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String else {
+            return false
+        }
+        return compareVersions(appVersion, threshold) < 0
+    }
+
+    private func compareVersions(_ a: String, _ b: String) -> Int {
+        let lhs = a.split(separator: ".").compactMap { Int($0) }
+        let rhs = b.split(separator: ".").compactMap { Int($0) }
+        for i in 0..<max(lhs.count, rhs.count) {
+            let l = i < lhs.count ? lhs[i] : 0
+            let r = i < rhs.count ? rhs[i] : 0
+            if l != r { return l < r ? -1 : 1 }
+        }
+        return 0
     }
 
     private func tier(forKey key: String, from manifest: Manifest) -> SubscriptionTier? {

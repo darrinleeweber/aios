@@ -64,6 +64,20 @@ func TestProposeDiskFull(t *testing.T) {
 	}
 }
 
+func TestProposeAppMissingAndManifestOutdated(t *testing.T) {
+	e := NewEngine(DefaultRepairConfig())
+
+	appCandidates := e.propose(AppMissing, nil)
+	if len(appCandidates) != 2 || appCandidates[0] != "reinstall_app" {
+		t.Errorf("unexpected AppMissing candidates: %v", appCandidates)
+	}
+
+	manifestCandidates := e.propose(ManifestOutdated, nil)
+	if len(manifestCandidates) != 2 || manifestCandidates[0] != "sync_manifest" {
+		t.Errorf("unexpected ManifestOutdated candidates: %v", manifestCandidates)
+	}
+}
+
 func TestProposeUnknown(t *testing.T) {
 	e := NewEngine(DefaultRepairConfig())
 	candidates := e.propose(UnknownSignature, nil)

@@ -15,10 +15,15 @@ import (
 )
 
 type Manifest struct {
-	ManifestVersion string `json:"manifest_version"`
-	LastUpdated     string `json:"last_updated"`
-	WhatsappContact string `json:"whatsapp_contact"`
-	AgencyNode      struct {
+	ManifestVersion   string `json:"manifest_version"`
+	ManifestID        string `json:"manifest_id"`
+	LastUpdated       string `json:"last_updated"`
+	Updated           string `json:"updated"`
+	UpdatedBy         string `json:"updated_by"`
+	MinAppVersion     string `json:"min_app_version"`
+	ForceUpdateBelow  string `json:"force_update_below"`
+	WhatsappContact   string `json:"whatsapp_contact"`
+	AgencyNode        struct {
 		Hostname        string `json:"hostname"`
 		Endpoint        string `json:"endpoint"`
 		ServerTokensSec int    `json:"server_tokens_sec"`
@@ -27,9 +32,35 @@ type Manifest struct {
 		MachineGrades map[string]MachineGrade `json:"machine_grades"`
 		BaseValuesZAR map[string]int          `json:"base_values_zar"`
 	} `json:"grading_rules"`
-	Models map[string]ModelSpec `json:"models"`
-	Apps   []AppSpec            `json:"apps"`
-	Tiers  map[string]TierSpec  `json:"tiers"`
+	Models       map[string]ModelSpec          `json:"models"`
+	HealthRules  map[string]HealthRule         `json:"health_rules"`
+	RepairActions []RepairAction                `json:"repair_actions"`
+	MCPServers   map[string]MCPServer          `json:"mcp_servers"`
+	AgentSkills  map[string]map[string]string  `json:"agent_skills"`
+	Apps         []AppSpec                     `json:"apps"`
+	Tiers        map[string]TierSpec           `json:"tiers"`
+}
+
+type HealthRule struct {
+	MinRAMGB         int    `json:"min_ram_gb"`
+	MinDiskFreeGB    int    `json:"min_disk_free_gb"`
+	MinTokensPerSec  int    `json:"min_tokens_per_sec"`
+	DefaultModel     string `json:"default_model"`
+	Action           string `json:"action"`
+	Fallback         string `json:"fallback"`
+}
+
+type RepairAction struct {
+	Issue string `json:"issue"`
+	Label string `json:"label"`
+	Fix   string `json:"fix"`
+}
+
+type MCPServer struct {
+	Name        string   `json:"name"`
+	Package     string   `json:"package"`
+	Description string   `json:"description"`
+	Tools       []string `json:"tools"`
 }
 
 type MachineGrade struct {
@@ -64,9 +95,16 @@ type TierSpec struct {
 	Label         string   `json:"label"`
 	Badge         string   `json:"badge"`
 	PriceLabel    string   `json:"price_label"`
+	PriceType     string   `json:"price_type"`
 	Recommended   bool     `json:"recommended"`
 	Description   string   `json:"description"`
 	TilesUnlocked []string `json:"tiles_unlocked"`
+	TilesLocked   []string `json:"tiles_locked"`
+	Apps          []string `json:"apps"`
+	Models        []string `json:"models"`
+	MCPs          []string `json:"mcps"`
+	Skills        []string `json:"skills"`
+	MaxMacs       int      `json:"max_macs"`
 	UpgradePath   string   `json:"upgrade_path"`
 }
 

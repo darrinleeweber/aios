@@ -95,13 +95,95 @@ import Foundation
 
 public struct ManifestGenerated: Codable {
     public let manifestVersion: String
+    public let manifestId: String?
     public let lastUpdated: String
+    public let updated: String?
+    public let updatedBy: String?
+    public let minAppVersion: String?
+    public let forceUpdateBelow: String?
     public let whatsappContact: String
     public let agencyNode: AgencyNodeGenerated
     public let gradingRules: GradingRulesGenerated
     public let models: [String: ModelSpecGenerated]
+    public let healthRules: [String: HealthRuleGenerated]?
+    public let repairActions: [RepairActionGenerated]?
+    public let mcpServers: [String: MCPServerGenerated]?
+    public let agentSkills: [String: [String: String]]?
     public let apps: [AppSpecGenerated]
     public let tiers: [String: TierSpecGenerated]
+
+    enum CodingKeys: String, CodingKey {
+        case manifestVersion = "manifest_version"
+        case manifestId = "manifest_id"
+        case lastUpdated = "last_updated"
+        case updated
+        case updatedBy = "updated_by"
+        case minAppVersion = "min_app_version"
+        case forceUpdateBelow = "force_update_below"
+        case whatsappContact = "whatsapp_contact"
+        case agencyNode = "agency_node"
+        case gradingRules = "grading_rules"
+        case models
+        case healthRules = "health_rules"
+        case repairActions = "repair_actions"
+        case mcpServers = "mcp_servers"
+        case agentSkills = "agent_skills"
+        case apps
+        case tiers
+    }
+}
+
+public struct HealthRuleGenerated: Codable {
+    public let minRamGB: Int?
+    public let minDiskFreeGB: Int?
+    public let minTokensPerSec: Int?
+    public let defaultModel: String?
+    public let action: String?
+    public let fallback: String?
+
+    enum CodingKeys: String, CodingKey {
+        case minRamGB = "min_ram_gb"
+        case minDiskFreeGB = "min_disk_free_gb"
+        case minTokensPerSec = "min_tokens_per_sec"
+        case defaultModel = "default_model"
+        case action
+        case fallback
+    }
+}
+
+public struct RepairActionGenerated: Codable, Identifiable {
+    public let id: String
+    public let issue: String
+    public let label: String
+    public let fix: String
+
+    public init(issue: String, label: String, fix: String) {
+        self.id = issue
+        self.issue = issue
+        self.label = label
+        self.fix = fix
+    }
+}
+
+public struct MCPServerGenerated: Codable, Identifiable {
+    public let id: String
+    public let name: String
+    public let package: String
+    public let description: String
+    public let tools: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case name, package, description, tools
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.name = try c.decode(String.self, forKey: .name)
+        self.package = try c.decode(String.self, forKey: .package)
+        self.description = try c.decode(String.self, forKey: .description)
+        self.tools = try c.decode([String].self, forKey: .tools)
+        self.id = self.package
+    }
 }
 
 public struct AgencyNodeGenerated: Codable {
@@ -147,10 +229,27 @@ public struct TierSpecGenerated: Codable {
     public let label: String
     public let badge: String
     public let priceLabel: String
+    public let priceType: String?
     public let recommended: Bool?
     public let description: String
     public let tilesUnlocked: [String]
+    public let tilesLocked: [String]?
+    public let apps: [String]?
+    public let models: [String]?
+    public let mcps: [String]?
+    public let skills: [String]?
+    public let maxMacs: Int?
     public let upgradePath: String
+
+    enum CodingKeys: String, CodingKey {
+        case label, badge, recommended, description, apps, models, mcps, skills
+        case priceLabel = "price_label"
+        case priceType = "price_type"
+        case tilesUnlocked = "tiles_unlocked"
+        case tilesLocked = "tiles_locked"
+        case maxMacs = "max_macs"
+        case upgradePath = "upgrade_path"
+    }
 }
 
 // MARK: - Generated Manifest Data (single source of truth)

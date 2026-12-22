@@ -57,6 +57,7 @@ type WebhookEventRow = WebhookEvent & {
 export class DatabaseManager {
   private db: Database.Database;
   private schemaPath: string;
+  private manifestEntitlements: Record<string, string[]> = {};
 
   constructor(dbPath: string = ':memory:', schemaPath?: string) {
     this.db = new Database(dbPath);
@@ -246,12 +247,35 @@ export class DatabaseManager {
     };
   }
 
+  /**
+   * Load canonical tier -> tiles_unlocked entitlements from r3mac_manifest.json.
+   * Called at server startup so syncEntitlements() is manifest-driven rather
+   * than relying on hardcoded fallback lists.
+   */
+  loadManifestEntitlements(manifestPath: string): void {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+      const map: Record<string, string[]> = {};
+      for (const [name, spec] of Object.entries(manifest.tiers || {}) as Array<[string, any]>) {
+        if (Array.isArray(spec.tiles_unlocked)) {
+          map[name] = spec.tiles_unlocked;
+        }
+      }
+      this.manifestEntitlements = map;
+    } catch (err) {
+      console.warn(`Could not load manifest entitlements from ${manifestPath}:`, err);
+    }
+  }
+
   private tierToAppAccess(tier: string): string[] {
+    if (this.manifestEntitlements[tier]) {
+      return this.manifestEntitlements[tier];
+    }
     const tierAppMap: Record<string, string[]> = {
       student: ['study', 'write', 'research', 'revise', 'create'],
       personal: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows'],
-      business: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin'],
-      agency: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'admin'],
+      business: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'invoices', 'clients', 'admin'],
+      agency: ['study', 'write', 'research', 'revise', 'create', 'gimp', 'krita', 'workflows', 'zoho', 'invoices', 'clients', 'admin'],
     };
     return tierAppMap[tier] || [];
   }

@@ -171,6 +171,28 @@ describe('DatabaseManager', () => {
     it('should return null for non-existent subscription by provider id', () => {
       expect(db.getSubscriptionByProviderId('yoco', 'non-existent')).toBeNull();
     });
+
+    it('should load manifest-driven tier entitlements', () => {
+      const manifestPath = require('node:path').join(__dirname, '../../../../scripts/r3mac_manifest.json');
+      db.loadManifestEntitlements(manifestPath);
+      const customer = db.createCustomer('manifest@test.com');
+      const sub = db.createSubscription(customer.id, 'business', 'paypal');
+      db.updateSubscription(sub.id, { status: 'active' });
+      const ent = db.syncEntitlements(customer.id);
+      expect(ent.appAccess).toContain('invoices');
+      expect(ent.appAccess).toContain('clients');
+      expect(ent.appAccess).toContain('admin');
+      expect(ent.appAccess).toHaveLength(12);
+    });
+
+    it('should ignore invalid manifest paths gracefully', () => {
+      db.loadManifestEntitlements('/nonexistent/manifest.json');
+      const customer = db.createCustomer('fallback@test.com');
+      const sub = db.createSubscription(customer.id, 'business', 'yoco');
+      db.updateSubscription(sub.id, { status: 'active' });
+      const ent = db.syncEntitlements(customer.id);
+      expect(ent.appAccess).toContain('invoices'); // falls back to built-in map
+    });
   });
 
   describe('syncEntitlements', () => {

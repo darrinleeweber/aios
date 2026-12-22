@@ -28,6 +28,10 @@ const (
 	ModelMissing FailureSignature = "model_missing"
 	// DiskFull indicates insufficient free disk space.
 	DiskFull FailureSignature = "disk_full"
+	// AppMissing indicates a required application is not installed.
+	AppMissing FailureSignature = "app_missing"
+	// ManifestOutdated indicates the local manifest is behind the canonical version.
+	ManifestOutdated FailureSignature = "manifest_outdated"
 	// UnknownSignature is used for unrecognized failure modes.
 	UnknownSignature FailureSignature = "unknown"
 )
@@ -133,6 +137,16 @@ func (e *Engine) propose(signature FailureSignature, telemetry map[string]string
 			"clear_stale_downloads",
 			"expand_disk_volume",
 		}
+	case AppMissing:
+		return []string{
+			"reinstall_app",
+			"verify_app_signature",
+		}
+	case ManifestOutdated:
+		return []string{
+			"sync_manifest",
+			"verify_manifest_schema",
+		}
 	default:
 		return []string{
 			"run_diagnostics",
@@ -212,6 +226,14 @@ func (e *Engine) probeCommand(candidate string) string {
 		return "echo 'Checksum verification requires model path parameter'"
 	case "clear_stale_downloads":
 		return "rm -rf /tmp/r3mac_* 2>/dev/null; echo 'Stale downloads cleared'"
+	case "reinstall_app":
+		return "echo 'Official app reinstall requires installer path parameter'"
+	case "verify_app_signature":
+		return "echo 'App signature verification requires app bundle path'"
+	case "sync_manifest":
+		return "echo 'Manifest sync requires canonical source URL'"
+	case "verify_manifest_schema":
+		return "python3 -c \"import json,jsonschema; jsonschema.validate(json.load(open('scripts/r3mac_manifest.json')), json.load(open('scripts/r3mac_manifest.schema.json')))\""
 	case "expand_disk_volume":
 		return "echo 'Disk expansion requires manual intervention'"
 	case "run_diagnostics":

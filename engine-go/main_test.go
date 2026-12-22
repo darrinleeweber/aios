@@ -2680,3 +2680,42 @@ func TestGenerateQuizQuestions_ZeroQuestions(t *testing.T) {
 		t.Error("Fallback answer should not be empty")
 	}
 }
+
+func TestManifest_ExtendedV32Fields(t *testing.T) {
+	m, err := LoadManifest("../scripts/r3mac_manifest.json")
+	if err != nil {
+		t.Fatalf("failed to load extended manifest: %v", err)
+	}
+	if m.ManifestID != "r3mac-learner-hub-main" {
+		t.Errorf("expected manifest_id r3mac-learner-hub-main, got %q", m.ManifestID)
+	}
+	if m.MinAppVersion != "1.0.0" || m.ForceUpdateBelow != "0.9.0" {
+		t.Errorf("unexpected version gating: min=%q force_below=%q", m.MinAppVersion, m.ForceUpdateBelow)
+	}
+	if len(m.MCPServers) != 5 || len(m.AgentSkills) != 6 || len(m.RepairActions) != 5 {
+		t.Errorf("unexpected catalog sizes: mcps=%d skills=%d repairs=%d", len(m.MCPServers), len(m.AgentSkills), len(m.RepairActions))
+	}
+	if m.HealthRules["Pass"].MinRAMGB != 16 || m.HealthRules["Lite"].MinRAMGB != 8 {
+		t.Errorf("health rules mismatch: %+v", m.HealthRules)
+	}
+	if m.Tiers["agency"].MaxMacs != 50 || m.Tiers["business"].MaxMacs != 3 {
+		t.Errorf("max_macs mismatch")
+	}
+	if len(m.Apps) != 12 {
+		t.Errorf("expected 12 apps (including invoices, clients), got %d", len(m.Apps))
+	}
+	if len(m.Tiers["business"].TilesUnlocked) != 12 {
+		t.Errorf("expected 12 business tiles, got %d", len(m.Tiers["business"].TilesUnlocked))
+	}
+	if m.Tiers["business"].PriceType != "setup_plus_support" {
+		t.Errorf("unexpected business price_type: %q", m.Tiers["business"].PriceType)
+	}
+	// Verify tile ID normalization: no old hyphenated IDs in tiles_unlocked
+	for name, tier := range m.Tiers {
+		for _, tile := range tier.TilesUnlocked {
+			if tile == "ai-workflows" || tile == "zoho-books" || tile == "agency-admin" {
+				t.Errorf("tier %s has un-normalized tile ID %q", name, tile)
+			}
+		}
+	}
+}

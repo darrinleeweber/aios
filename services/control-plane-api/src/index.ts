@@ -23,8 +23,10 @@ dotenv.config();
 
 const config = loadConfig();
 
-// Initialize database
+// Initialize database and load canonical manifest entitlements
 const db = new DatabaseManager(config.databasePath);
+const manifestPath = process.env.MANIFEST_PATH || '../../scripts/r3mac_manifest.json';
+db.loadManifestEntitlements(manifestPath);
 
 // Create Express app
 const app = express();
