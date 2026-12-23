@@ -30,5 +30,5 @@ Native macOS client (SwiftUI) + local hardware/manifest grading engine (Go) + un
 
 ## Code Review Workflow
 - **Plannotator** (installed): `plannotator review [DIR]` for local changes, `plannotator review <PR_URL>` for PRs
-- **GitHub CLI** (installed): `gh pr create` to open PRs, `gh auth login` to authenticate (binary at `/Users/darrin/Library/Caches/copilot-desktop-gh-2.103.3/gh` if not on PATH)
+- **GitHub CLI** (installed): `gh pr create` to open PRs, `gh auth login` to authenticate (requires `gh` CLI; install via `brew install gh` or download from https://github.com/cli/cli/releases)
 - **CI**: `.github/workflows/build.yml` enforces Go coverage ≥ 80% and runs Paystack webhook tests
